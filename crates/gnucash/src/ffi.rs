@@ -51,6 +51,77 @@ impl Drop for GString {
     }
 }
 
+/// Tipo fundamental `G_TYPE_STRING` de GObject: `G_TYPE_MAKE_FUNDAMENTAL(16)`,
+/// es decir `16 << G_TYPE_FUNDAMENTAL_SHIFT` (2). Es parte del ABI estable de
+/// GObject; bindgen no puede evaluar la macro.
+const G_TYPE_STRING: sys::GType = 16 << 2;
+
+/// `GValue` con dueño: se libera con `g_value_unset` al soltarse.
+pub(crate) struct GValue(sys::GValue);
+
+impl GValue {
+    /// Valor vacío (sin tipo), listo para que `qof_instance_get_kvp` lo llene.
+    pub(crate) fn empty() -> Self {
+        Self(sys::GValue::default())
+    }
+
+    /// Valor de tipo cadena con una copia de `s`.
+    pub(crate) fn string(s: &CStr) -> Self {
+        let mut v = Self::empty();
+        // SAFETY: valor recién creado sin tipo; g_value_set_string copia `s`.
+        unsafe {
+            sys::g_value_init(&mut v.0, G_TYPE_STRING);
+            sys::g_value_set_string(&mut v.0, s.as_ptr());
+        }
+        v
+    }
+
+    pub(crate) fn as_ptr(&self) -> *const sys::GValue {
+        &self.0
+    }
+    pub(crate) fn as_mut_ptr(&mut self) -> *mut sys::GValue {
+        &mut self.0
+    }
+
+    /// La cadena, si el valor es de tipo cadena.
+    pub(crate) fn get_string(&self) -> Option<String> {
+        if self.0.g_type != G_TYPE_STRING {
+            return None;
+        }
+        // SAFETY: el valor es de tipo cadena; la cadena se copia.
+        Some(unsafe { copy_str(sys::g_value_get_string(&self.0)) })
+    }
+}
+
+impl Drop for GValue {
+    fn drop(&mut self) {
+        if self.0.g_type != 0 {
+            // SAFETY: valor inicializado; se libera una sola vez.
+            unsafe { sys::g_value_unset(&mut self.0) }
+        }
+    }
+}
+
+/// Instancias de una colección del libro (`GNC_ID_TRANS`, …), en el orden de
+/// la tabla hash del motor.
+///
+/// # Safety
+/// `book` debe ser un libro vivo en este hilo; los punteros devueltos valen
+/// mientras no se modifique la colección.
+pub(crate) unsafe fn collection(book: *mut sys::QofBook, id: &CStr) -> Vec<*mut sys::QofInstance> {
+    unsafe extern "C" fn push(inst: *mut sys::QofInstance, data: *mut c_void) {
+        // SAFETY: `data` es el `Vec` de abajo, vivo durante el foreach.
+        unsafe { (*data.cast::<Vec<*mut sys::QofInstance>>()).push(inst) }
+    }
+    let mut out: Vec<*mut sys::QofInstance> = Vec::new();
+    // SAFETY: libro vivo (contrato); el callback solo agrega al Vec.
+    unsafe {
+        let col = sys::qof_book_get_collection(book, id.as_ptr());
+        sys::qof_collection_foreach(col, Some(push), (&mut out as *mut Vec<_>).cast());
+    }
+    out
+}
+
 /// `GList` recién asignada cuyo contenedor (no los elementos) debemos liberar.
 pub(crate) struct OwnedList(*mut sys::GList);
 

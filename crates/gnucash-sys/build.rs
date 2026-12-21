@@ -10,10 +10,11 @@ fn main() {
     println!("cargo:rerun-if-env-changed=GNUCASH_PREFIX");
     println!("cargo:rerun-if-changed=wrapper.h");
 
+    // gobject: GValue, para leer y escribir slots KVP. Incluye a glib-2.0.
     let glib = pkg_config::Config::new()
         .atleast_version("2.56")
-        .probe("glib-2.0")
-        .expect("glib-2.0 no encontrado (pkg-config)");
+        .probe("gobject-2.0")
+        .expect("gobject-2.0 no encontrado (pkg-config)");
 
     let lib = prefix.join("lib");
     let pkglib = lib.join("gnucash");
@@ -39,6 +40,8 @@ fn main() {
         // Solo el API del motor y lo mínimo de glib que necesitamos liberar.
         .allowlist_function("(qof|gnc|xacc|guid|string_to_guid)_?.*")
         .allowlist_function("g_(free|list_free|date_.*)|time64_to_gdate")
+        .allowlist_function("g_value_(init|unset|set_string|get_string)")
+        .allowlist_type("GValue")
         .allowlist_type(
             "(Qof|Gnc|GNC|gnc_).*|Account|Transaction|Split|SessionOpenMode|PriceSource",
         )

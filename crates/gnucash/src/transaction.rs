@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+use std::ffi::{CStr, CString};
 use std::fmt;
 use std::marker::PhantomData;
 use std::ptr::NonNull;
@@ -84,7 +86,31 @@ impl<'b> Transaction<'b> {
         // SAFETY: transacción viva.
         unsafe { sys::xaccTransIsReadonlyByPostedDate(self.raw()) != 0 }
     }
+
+    /// Clave de idempotencia con la que se creó, si la tiene (slot KVP
+    /// `gnucash-api/idempotency-key`).
+    pub fn idempotency_key(self) -> Option<String> {
+        let mut v = ffi::GValue::empty();
+        // SAFETY: transacción viva; ruta de 2 componentes con cadenas válidas;
+        // el motor solo inicializa `v` si el slot existe.
+        unsafe {
+            sys::qof_instance_get_kvp(
+                self.raw().cast(),
+                v.as_mut_ptr(),
+                2,
+                KVP_NS.as_ptr(),
+                KVP_IDEMPOTENCY_KEY.as_ptr(),
+            )
+        };
+        v.get_string().filter(|k| !k.is_empty())
+    }
 }
+
+/// Espacio de nombres de los slots KVP que escribe este proyecto.
+const KVP_NS: &CStr = c"gnucash-api";
+const KVP_IDEMPOTENCY_KEY: &CStr = c"idempotency-key";
+/// Longitud máxima de una clave de idempotencia, en bytes.
+pub const MAX_IDEMPOTENCY_KEY_LEN: usize = 255;
 
 impl fmt::Debug for Transaction<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -225,6 +251,7 @@ pub struct TxBuilder<'b, S = Unbalanced> {
     num: String,
     description: String,
     notes: String,
+    idempotency_key: Option<String>,
     splits: Vec<SplitSpec<'b>>,
     _state: PhantomData<S>,
 }
@@ -237,9 +264,17 @@ impl<'b> TxBuilder<'b, Unbalanced> {
             num: String::new(),
             description: String::new(),
             notes: String::new(),
+            idempotency_key: None,
             splits: Vec::new(),
             _state: PhantomData,
         }
+    }
+    /// Clave de idempotencia: confirmar dos veces con la misma clave devuelve
+    /// la transacción existente en vez de duplicarla. Vacía = sin clave.
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        let key = key.into();
+        self.idempotency_key = (!key.is_empty()).then_some(key);
+        self
     }
     pub fn num(mut self, num: impl Into<String>) -> Self {
         self.num = num.into();
@@ -326,6 +361,7 @@ impl<'b> TxBuilder<'b, Unbalanced> {
             num,
             description,
             notes,
+            idempotency_key,
             splits,
             ..
         } = self;
@@ -335,6 +371,7 @@ impl<'b> TxBuilder<'b, Unbalanced> {
             num,
             description,
             notes,
+            idempotency_key,
             splits,
             _state: PhantomData,
         })
@@ -388,19 +425,107 @@ impl Drop for NewTransactionEdit {
     }
 }
 
-impl<'s> Book<'s, Writable> {
-    /// Confirma una transacción cuadrada en un único ciclo de edición.
-    pub fn commit_transaction<'b>(
-        &'b self,
-        tx: TxBuilder<'b, Balanced>,
-    ) -> Result<Transaction<'b>> {
-        self.require_writable()?;
-        self.require_not_auto_read_only(tx.post_date)?;
+/// Resultado de confirmar una transacción.
+#[derive(Debug, Clone, Copy)]
+pub struct Committed<'b> {
+    pub transaction: Transaction<'b>,
+    /// `true` si la clave de idempotencia ya existía y no se creó nada.
+    pub replayed: bool,
+}
 
+/// Transacción validada y con todas sus cadenas C listas: aplicarla ya no
+/// puede fallar por datos de entrada.
+struct Prepared<'b> {
+    tx: TxBuilder<'b, Balanced>,
+    num: CString,
+    description: CString,
+    notes: CString,
+    key: Option<CString>,
+    texts: Vec<(CString, CString)>,
+    existing: Option<Transaction<'b>>,
+}
+
+/// Fracción reducida, para comparar valores con distinto denominador.
+fn reduced(n: Numeric) -> (i64, i64) {
+    fn gcd(a: i64, b: i64) -> i64 {
+        if b == 0 {
+            a.abs().max(1)
+        } else {
+            gcd(b, a % b)
+        }
+    }
+    let g = gcd(n.num(), n.denom());
+    (n.num() / g, n.denom() / g)
+}
+
+/// ¿La transacción existente es la misma que la pedida? (fecha, moneda y
+/// splits como multiconjunto de cuenta + valor).
+fn same_transaction(existing: Transaction<'_>, tx: &TxBuilder<'_, Balanced>) -> bool {
+    let mut a: Vec<(String, (i64, i64))> = existing
+        .splits()
+        .into_iter()
+        .map(|s| {
+            (
+                s.account()
+                    .map(|a| a.guid().to_string())
+                    .unwrap_or_default(),
+                reduced(s.value()),
+            )
+        })
+        .collect();
+    let mut b: Vec<(String, (i64, i64))> = tx
+        .splits
+        .iter()
+        .map(|s| {
+            (
+                s.account.account().guid().to_string(),
+                reduced(s.value.value()),
+            )
+        })
+        .collect();
+    a.sort();
+    b.sort();
+    existing.post_date() == Some(tx.post_date)
+        && existing.currency().map(|c| c.commodity()) == Some(tx.currency.commodity())
+        && a == b
+}
+
+impl<'s> Book<'s, Writable> {
+    /// Busca la transacción creada con esa clave de idempotencia. Recorre las
+    /// transacciones del libro: O(n).
+    pub fn transaction_by_idempotency_key(&self, key: &str) -> Option<Transaction<'_>> {
+        // SAFETY: libro vivo; la colección no cambia durante el recorrido.
+        unsafe { ffi::collection(self.raw(), c"Trans") }
+            .into_iter()
+            // SAFETY: instancias de la colección de transacciones del libro.
+            .filter_map(|p| unsafe { Transaction::from_raw(p.cast()) })
+            .find(|t| t.idempotency_key().as_deref() == Some(key))
+    }
+
+    fn prepare<'b>(&'b self, tx: TxBuilder<'b, Balanced>) -> Result<Prepared<'b>> {
+        self.require_not_auto_read_only(tx.post_date)?;
+        let key = match &tx.idempotency_key {
+            Some(k) if k.len() > MAX_IDEMPOTENCY_KEY_LEN => {
+                return Err(Error::invalid(format!(
+                    "idempotency_key: longer than {MAX_IDEMPOTENCY_KEY_LEN} bytes"
+                )));
+            }
+            Some(k) => Some(ffi::cstring("idempotency_key", k)?),
+            None => None,
+        };
+        let existing = match &tx.idempotency_key {
+            Some(k) => self.transaction_by_idempotency_key(k),
+            None => None,
+        };
+        if let Some(e) = existing {
+            if !same_transaction(e, &tx) {
+                return Err(Error::precondition(format!(
+                    "idempotency_key: already used by transaction {} with different date, currency or splits",
+                    e.guid()
+                )));
+            }
+        }
         // Todo lo que puede fallar ocurre antes de tocar el motor.
-        let num = ffi::cstring("num", &tx.num)?;
-        let description = ffi::cstring("description", &tx.description)?;
-        let notes = ffi::cstring("notes", &tx.notes)?;
         let texts = tx
             .splits
             .iter()
@@ -412,7 +537,25 @@ impl<'s> Book<'s, Writable> {
                 ))
             })
             .collect::<Result<Vec<_>>>()?;
+        Ok(Prepared {
+            num: ffi::cstring("num", &tx.num)?,
+            description: ffi::cstring("description", &tx.description)?,
+            notes: ffi::cstring("notes", &tx.notes)?,
+            key,
+            texts,
+            existing,
+            tx,
+        })
+    }
 
+    fn apply<'b>(&'b self, p: Prepared<'b>) -> Result<Committed<'b>> {
+        if let Some(t) = p.existing {
+            return Ok(Committed {
+                transaction: t,
+                replayed: true,
+            });
+        }
+        let tx = &p.tx;
         // SAFETY: libro escribible y vivo en este hilo.
         let edit = unsafe { NewTransactionEdit::begin(self.raw()) };
         let t = edit.trans;
@@ -421,12 +564,22 @@ impl<'s> Book<'s, Writable> {
             sys::xaccTransSetCurrency(t, tx.currency.commodity().raw());
             sys::xaccTransSetDatePostedGDate(t, tx.post_date.to_gdate());
             sys::xaccTransSetDateEnteredSecs(t, sys::gnc_time(std::ptr::null_mut()));
-            sys::xaccTransSetNum(t, num.as_ptr());
-            sys::xaccTransSetDescription(t, description.as_ptr());
+            sys::xaccTransSetNum(t, p.num.as_ptr());
+            sys::xaccTransSetDescription(t, p.description.as_ptr());
             if !tx.notes.is_empty() {
-                sys::xaccTransSetNotes(t, notes.as_ptr());
+                sys::xaccTransSetNotes(t, p.notes.as_ptr());
             }
-            for (s, (memo, action)) in tx.splits.iter().zip(&texts) {
+            if let Some(key) = &p.key {
+                let v = ffi::GValue::string(key);
+                sys::qof_instance_set_kvp(
+                    t.cast(),
+                    v.as_ptr(),
+                    2,
+                    KVP_NS.as_ptr(),
+                    KVP_IDEMPOTENCY_KEY.as_ptr(),
+                );
+            }
+            for (s, (memo, action)) in tx.splits.iter().zip(&p.texts) {
                 let sp = sys::xaccMallocSplit(self.raw());
                 sys::xaccSplitSetParent(sp, t);
                 // La cuenta va antes del amount: el motor usa su fracción.
@@ -441,8 +594,98 @@ impl<'s> Book<'s, Writable> {
         }
         let t = edit.commit();
         // SAFETY: transacción recién confirmada en este libro.
-        unsafe { Transaction::from_raw(t) }
-            .ok_or_else(|| Error::Unavailable("xaccMallocTransaction failed".into()))
+        let transaction = unsafe { Transaction::from_raw(t) }
+            .ok_or_else(|| Error::Unavailable("xaccMallocTransaction failed".into()))?;
+        Ok(Committed {
+            transaction,
+            replayed: false,
+        })
+    }
+
+    /// Confirma una transacción cuadrada en un único ciclo de edición. Con
+    /// clave de idempotencia ya usada devuelve la existente (`replayed`), o
+    /// falla si aquella era distinta.
+    pub fn commit_transaction<'b>(&'b self, tx: TxBuilder<'b, Balanced>) -> Result<Committed<'b>> {
+        self.require_writable()?;
+        let p = self.prepare(tx)?;
+        self.apply(p)
+    }
+
+    /// Confirma un lote de forma atómica: o se crean todas o ninguna.
+    ///
+    /// 1. Se validan todas antes de escribir nada (fechas, cadenas, claves de
+    ///    idempotencia, claves repetidas dentro del lote).
+    /// 2. Se confirman en orden, revisando el backend tras cada una. Si el
+    ///    backend falla, se destruyen las ya creadas del lote, en orden inverso.
+    pub fn commit_batch<'b>(
+        &'b self,
+        txs: Vec<TxBuilder<'b, Balanced>>,
+    ) -> Result<Vec<Committed<'b>>> {
+        self.require_writable()?;
+        if txs.is_empty() {
+            return Err(Error::invalid("transactions: the batch is empty"));
+        }
+        let mut keys = HashSet::new();
+        for (i, tx) in txs.iter().enumerate() {
+            if let Some(k) = &tx.idempotency_key {
+                if !keys.insert(k.clone()) {
+                    return Err(Error::invalid(format!(
+                        "transactions[{i}]: idempotency_key repeated within the batch"
+                    )));
+                }
+            }
+        }
+        let prepared = txs
+            .into_iter()
+            .enumerate()
+            .map(|(i, tx)| {
+                self.prepare(tx)
+                    .map_err(|e| e.context(&format!("transactions[{i}]")))
+            })
+            .collect::<Result<Vec<_>>>()?;
+
+        let mut done: Vec<Committed<'b>> = Vec::with_capacity(prepared.len());
+        for (i, p) in prepared.into_iter().enumerate() {
+            let r = self.apply(p).and_then(|c| {
+                self.take_backend_error("committing transaction")
+                    .map(|()| c)
+            });
+            match r {
+                Ok(c) => done.push(c),
+                Err(e) => {
+                    for c in done.iter().rev().filter(|c| !c.replayed) {
+                        let raw = c.transaction.raw();
+                        // SAFETY: transacción creada por este lote; ningún
+                        // handle suyo sale de esta función si falla.
+                        unsafe {
+                            sys::xaccTransBeginEdit(raw);
+                            sys::xaccTransDestroy(raw);
+                            sys::xaccTransCommitEdit(raw);
+                        }
+                    }
+                    tracing::warn!(index = i, error = %e, "batch rolled back");
+                    return Err(e.context(&format!("transactions[{i}]")));
+                }
+            }
+        }
+        Ok(done)
+    }
+
+    /// Error pendiente del backend (y lo limpia), p. ej. un commit SQL fallido.
+    fn take_backend_error(&self, context: &str) -> Result<()> {
+        // SAFETY: libro vivo; el backend puede ser nulo (libro sin sesión).
+        let code = unsafe {
+            let be = sys::qof_book_get_backend(self.raw());
+            if be.is_null() {
+                return Ok(());
+            }
+            sys::qof_backend_get_error(be)
+        };
+        if code == sys::ERR_BACKEND_NO_ERR {
+            Ok(())
+        } else {
+            Err(Error::backend(context, code as i32, String::new()))
+        }
     }
 
     /// Borra una transacción. Pide `&mut self`: el compilador garantiza que no

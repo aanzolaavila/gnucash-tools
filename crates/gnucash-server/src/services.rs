@@ -9,7 +9,10 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::Instant;
 
-use gnucash::{Engine, NewAccount, NewPrice, PostableAccount, SessionMode, SplitInput, TxBuilder};
+use gnucash::{
+    Balanced, Book, Engine, NewAccount, NewPrice, PostableAccount, SessionMode, SplitInput,
+    TxBuilder, Writable,
+};
 use tonic::{Code, Request, Response, Status};
 use tracing::instrument;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
@@ -71,6 +74,33 @@ impl Services {
     }
 }
 
+/// Valida una petición de transacción contra el libro y la deja cuadrada.
+fn build_transaction<'b>(
+    book: &'b Book<'_, Writable>,
+    req: pb::CreateTransactionRequest,
+) -> gnucash::Result<TxBuilder<'b, Balanced>> {
+    let currency = book.currency(&req.currency).map_err(at("currency"))?;
+    let post_date = convert::date(req.post_date, "post_date")?;
+    let mut tx = TxBuilder::new(currency, post_date)
+        .num(req.num)
+        .description(req.description)
+        .notes(req.notes)
+        .idempotency_key(req.idempotency_key);
+    for (i, s) in req.splits.into_iter().enumerate() {
+        let f = format!("splits[{i}]");
+        let account = find_account(book, s.account, &format!("{f}.account"))?;
+        let account = PostableAccount::try_from(account).map_err(at(&f))?;
+        tx = tx.split(SplitInput {
+            account,
+            value: convert::numeric(s.value, &format!("{f}.value"))?,
+            amount: convert::opt_numeric(s.amount, &format!("{f}.amount"))?,
+            memo: s.memo,
+            action: s.action,
+        })?;
+    }
+    tx.balance()
+}
+
 /// Registra la petición completa (solo en debug) y la desenvuelve.
 fn inner<T: Debug>(req: Request<T>) -> T {
     tracing::debug!(peer = ?req.remote_addr(), request = ?req.get_ref(), "request");
@@ -102,7 +132,18 @@ impl Summary for pb::Account {
 
 impl Summary for pb::Transaction {
     fn summary(&self) -> String {
-        format!("guid={} splits={}", self.guid, self.splits.len())
+        let replayed = if self.replayed { " replayed" } else { "" };
+        format!("guid={} splits={}{replayed}", self.guid, self.splits.len())
+    }
+}
+
+impl Summary for pb::BatchCreateTransactionsResponse {
+    fn summary(&self) -> String {
+        let replayed = self.transactions.iter().filter(|t| t.replayed).count();
+        format!(
+            "created={} replayed={replayed}",
+            self.transactions.len() - replayed
+        )
     }
 }
 
@@ -224,6 +265,7 @@ impl pb::transaction_service_server::TransactionService for Services {
         currency = %req.get_ref().currency,
         description = %req.get_ref().description,
         splits = req.get_ref().splits.len(),
+        idempotency_key = %req.get_ref().idempotency_key,
     ))]
     async fn create_transaction(
         &self,
@@ -232,26 +274,36 @@ impl pb::transaction_service_server::TransactionService for Services {
         let req = inner(req);
         self.call(move |ctx| {
             ctx.write(|book| {
-                let currency = book.currency(&req.currency).map_err(at("currency"))?;
-                let post_date = convert::date(req.post_date, "post_date")?;
-                let mut tx = TxBuilder::new(currency, post_date)
-                    .num(req.num)
-                    .description(req.description)
-                    .notes(req.notes);
-                for (i, s) in req.splits.into_iter().enumerate() {
-                    let f = format!("splits[{i}]");
-                    let account = find_account(book, s.account, &format!("{f}.account"))?;
-                    let account = PostableAccount::try_from(account).map_err(at(&f))?;
-                    tx = tx.split(SplitInput {
-                        account,
-                        value: convert::numeric(s.value, &format!("{f}.value"))?,
-                        amount: convert::opt_numeric(s.amount, &format!("{f}.amount"))?,
-                        memo: s.memo,
-                        action: s.action,
-                    })?;
-                }
-                let t = book.commit_transaction(tx.balance()?)?;
-                Ok(convert::pb_transaction(t))
+                let tx = build_transaction(book, req)?;
+                Ok(convert::pb_committed(book.commit_transaction(tx)?))
+            })
+        })
+        .await
+    }
+
+    #[instrument(name = "BatchCreateTransactions", skip_all, fields(count = req.get_ref().transactions.len()))]
+    async fn batch_create_transactions(
+        &self,
+        req: Request<pb::BatchCreateTransactionsRequest>,
+    ) -> Rpc<pb::BatchCreateTransactionsResponse> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.write(|book| {
+                let txs = req
+                    .transactions
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, t)| {
+                        build_transaction(book, t)
+                            .map_err(|e| e.context(&format!("transactions[{i}]")))
+                    })
+                    .collect::<gnucash::Result<Vec<_>>>()?;
+                let transactions = book
+                    .commit_batch(txs)?
+                    .into_iter()
+                    .map(convert::pb_committed)
+                    .collect();
+                Ok(pb::BatchCreateTransactionsResponse { transactions })
             })
         })
         .await

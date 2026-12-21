@@ -85,6 +85,7 @@ pub use error::{BackendErrorKind, Error, Result};
 pub use price::{NewPrice, PriceInfo, PriceType};
 pub use session::SessionMode;
 pub use transaction::{
-    Balanced, ReconcileState, Split, SplitInput, Transaction, TxBuilder, Unbalanced,
+    Balanced, Committed, MAX_IDEMPOTENCY_KEY_LEN, ReconcileState, Split, SplitInput, Transaction,
+    TxBuilder, Unbalanced,
 };
 pub use types::{AccountType, Date, Guid, Numeric};

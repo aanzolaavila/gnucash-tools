@@ -13,5 +13,12 @@
 #include <Transaction.h>
 #include <Split.h>
 
+#include <glib-object.h>
+
 /* core-utils no instala sus headers; declaraciones tomadas de gnc-version.h */
 const char *gnc_version(void);
+
+/* Símbolos exportados por libgnc-engine cuyos headers no se instalan.
+ * Prototipos copiados de GnuCash 5.14 (libgnucash/engine/qofinstance-p.h). */
+void qof_instance_set_kvp (QofInstance *, GValue const * value, unsigned count, ...);
+void qof_instance_get_kvp (QofInstance *, GValue * value, unsigned count, ...);

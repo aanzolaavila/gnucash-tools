@@ -2,7 +2,12 @@ package cli
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"os"
 	"text/tabwriter"
+
+	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/spf13/cobra"
 
@@ -15,7 +20,7 @@ func txCmd(o *opts) *cobra.Command {
 		Aliases: []string{"transaction"},
 		Short:   "Transacciones (TransactionService)",
 	}
-	cmd.AddCommand(txCreate(o), txGet(o), txDelete(o))
+	cmd.AddCommand(txCreate(o), txBatch(o), txGet(o), txDelete(o))
 	return cmd
 }
 
@@ -29,6 +34,12 @@ func txTable(w *tabwriter.Writer, t *pb.Transaction) {
 	row(w, "description:", t.Description)
 	if t.Notes != "" {
 		row(w, "notes:", t.Notes)
+	}
+	if t.IdempotencyKey != "" {
+		row(w, "idempotency key:", t.IdempotencyKey)
+	}
+	if t.Replayed {
+		row(w, "replayed:", "true (la clave ya existía; no se creó nada)")
 	}
 	row(w)
 	row(w, "ACCOUNT", "VALUE", "AMOUNT", "MEMO", "ACTION", "R")
@@ -77,10 +88,56 @@ Los números son exactos: 12.34 o 1234/100.`,
 	f.StringVar(&req.Num, "num", "", "número o referencia")
 	f.StringVar(&req.Description, "description", "", "descripción")
 	f.StringVar(&req.Notes, "notes", "", "notas")
+	f.StringVarP(&req.IdempotencyKey, "idempotency-key", "k", "", "clave para reintentos seguros: repetirla no duplica la transacción")
 	f.StringArrayVar(&splits, "split", nil, "split CUENTA=VALOR[,amount=X][,memo=Y][,action=Z] (repetible, al menos 2)")
 	_ = cmd.MarkFlagRequired("currency")
 	_ = cmd.MarkFlagRequired("split")
 	return cmd
+}
+
+func txBatch(o *opts) *cobra.Command {
+	return &cobra.Command{
+		Use:   "batch ARCHIVO",
+		Short: "Crea un lote de transacciones de forma atómica (todas o ninguna)",
+		Long: `Lee un BatchCreateTransactionsRequest en JSON (formato protobuf JSON) desde
+ARCHIVO, o desde stdin si ARCHIVO es "-", y lo crea de forma atómica.`,
+		Example: `  gncctl tx batch lote.json
+  # lote.json:
+  {"transactions": [
+    {"postDate": {"year": 2026, "month": 12, "day": 15}, "currency": "USD",
+     "description": "Almuerzo", "idempotencyKey": "pedido-42",
+     "splits": [
+       {"account": {"fullName": "Gastos:Comida"}, "value": {"num": 1234, "denom": 100}},
+       {"account": {"fullName": "Activos:Banco"}, "value": {"num": -1234, "denom": 100}}]}]}`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			var in io.Reader = os.Stdin
+			if args[0] != "-" {
+				f, err := os.Open(args[0])
+				if err != nil {
+					return err
+				}
+				defer f.Close()
+				in = f
+			}
+			data, err := io.ReadAll(in)
+			if err != nil {
+				return err
+			}
+			req := &pb.BatchCreateTransactionsRequest{}
+			if err := protojson.Unmarshal(data, req); err != nil {
+				return fmt.Errorf("JSON inválido: %w", err)
+			}
+			return run(o, func(ctx context.Context, c *client) (*pb.BatchCreateTransactionsResponse, error) {
+				return c.tx.BatchCreateTransactions(ctx, req)
+			}, func(w *tabwriter.Writer, r *pb.BatchCreateTransactionsResponse) {
+				row(w, "GUID", "DATE", "DESCRIPTION", "SPLITS", "IDEMPOTENCY KEY", "REPLAYED")
+				for _, t := range r.Transactions {
+					row(w, t.Guid, FormatDate(t.PostDate), t.Description, len(t.Splits), t.IdempotencyKey, t.Replayed)
+				}
+			})
+		},
+	}
 }
 
 func txGet(o *opts) *cobra.Command {

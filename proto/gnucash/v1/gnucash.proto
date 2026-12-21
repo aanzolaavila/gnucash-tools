@@ -119,6 +119,9 @@ message CreateAccountRequest {
 
 service TransactionService {
   rpc CreateTransaction(CreateTransactionRequest) returns (Transaction);
+  // Lote atómico: se crean todas o ninguna. Se valida todo antes de escribir;
+  // si el backend falla a mitad, se deshacen las ya creadas.
+  rpc BatchCreateTransactions(BatchCreateTransactionsRequest) returns (BatchCreateTransactionsResponse);
   rpc GetTransaction(GetTransactionRequest) returns (Transaction);
   rpc DeleteTransaction(DeleteTransactionRequest) returns (DeleteTransactionResponse);
 }
@@ -142,6 +145,9 @@ message Transaction {
   string description = 5;
   string notes = 6;
   repeated Split splits = 7;
+  string idempotency_key = 8;  // vacío si se creó sin clave
+  // Solo en respuestas de creación: la clave ya existía y no se creó nada.
+  bool replayed = 9;
 }
 
 message SplitInput {
@@ -162,6 +168,19 @@ message CreateTransactionRequest {
   string description = 4;
   string notes = 5;
   repeated SplitInput splits = 6;  // al menos 2
+  // Opcional (hasta 255 bytes). Reintentar con la misma clave devuelve la
+  // transacción ya creada (replayed = true) en vez de duplicarla; si la clave
+  // existe con otra fecha, moneda o splits: FAILED_PRECONDITION. Se guarda en
+  // el libro (slot KVP), así que sobrevive a reinicios del servidor.
+  string idempotency_key = 7;
+}
+
+message BatchCreateTransactionsRequest {
+  repeated CreateTransactionRequest transactions = 1;  // al menos 1
+}
+
+message BatchCreateTransactionsResponse {
+  repeated Transaction transactions = 1;  // en el orden pedido
 }
 
 message GetTransactionRequest {

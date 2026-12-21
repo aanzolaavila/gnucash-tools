@@ -78,6 +78,28 @@ impl Error {
         Self::FailedPrecondition(m.into())
     }
 
+    /// Antepone `prefix` al mensaje (p. ej. `transactions[2]`), conservando la clase.
+    pub fn context(self, prefix: &str) -> Self {
+        match self {
+            Self::InvalidArgument(m) => Self::InvalidArgument(format!("{prefix}: {m}")),
+            Self::NotFound(m) => Self::NotFound(format!("{prefix}: {m}")),
+            Self::AlreadyExists(m) => Self::AlreadyExists(format!("{prefix}: {m}")),
+            Self::FailedPrecondition(m) => Self::FailedPrecondition(format!("{prefix}: {m}")),
+            Self::Unavailable(m) => Self::Unavailable(format!("{prefix}: {m}")),
+            Self::Backend {
+                context,
+                code,
+                kind,
+                message,
+            } => Self::Backend {
+                context: format!("{prefix}: {context}"),
+                code,
+                kind,
+                message,
+            },
+        }
+    }
+
     pub(crate) fn backend(context: &str, code: i32, message: String) -> Self {
         use gnucash_sys as sys;
         let kind = match code as u32 {

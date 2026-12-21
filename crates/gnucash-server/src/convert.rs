@@ -133,8 +133,17 @@ pub fn pb_account(a: Account<'_>) -> pb::Account {
     }
 }
 
+pub fn pb_committed(c: gnucash::Committed<'_>) -> pb::Transaction {
+    pb::Transaction {
+        replayed: c.replayed,
+        ..pb_transaction(c.transaction)
+    }
+}
+
 pub fn pb_transaction(t: Transaction<'_>) -> pb::Transaction {
     pb::Transaction {
+        idempotency_key: t.idempotency_key().unwrap_or_default(),
+        replayed: false,
         guid: t.guid().to_string(),
         post_date: pb_date(t.post_date()),
         currency: t.currency().map(|c| c.iso_code()).unwrap_or_default(),
