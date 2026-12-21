@@ -93,8 +93,8 @@ pub use business::{
 pub use commodity::{Commodity, Currency, Money};
 pub use engine::{Engine, EngineConfig, EngineCtx};
 pub use error::{BackendErrorKind, Error, Result};
-pub use lot::Lot;
 pub use events::{EngineEvent, EventKind};
+pub use lot::Lot;
 pub use price::{NewPrice, PriceInfo, PriceType};
 pub use register::{Register, RegisterEntry};
 pub use schedule::{
