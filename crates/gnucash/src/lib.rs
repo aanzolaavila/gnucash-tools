@@ -68,23 +68,30 @@
 
 mod account;
 mod book;
+mod budget;
 mod commodity;
 mod engine;
 mod error;
 mod ffi;
 mod price;
 mod register;
+mod schedule;
 mod session;
 mod transaction;
 mod types;
 
 pub use account::{Account, NewAccount, PostableAccount};
 pub use book::{AccountRef, Book, Mode, ReadOnly, Writable};
+pub use budget::{Budget, NewBudget};
 pub use commodity::{Commodity, Currency, Money};
 pub use engine::{Engine, EngineConfig, EngineCtx};
 pub use error::{BackendErrorKind, Error, Result};
 pub use price::{NewPrice, PriceInfo, PriceType};
 pub use register::{Register, RegisterEntry};
+pub use schedule::{
+    NewScheduledTransaction, PeriodType, Recurrence, ScheduledTransaction, TemplateSplit,
+    TemplateSplitInfo, WeekendAdjust,
+};
 pub use session::SessionMode;
 pub use transaction::{
     Balanced, Committed, MAX_IDEMPOTENCY_KEY_LEN, ReconcileState, Split, SplitInput, Transaction,
