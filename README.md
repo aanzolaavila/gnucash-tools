@@ -5,18 +5,38 @@ integrarlo desde cualquier lenguaje. Las reglas del motor, y las de la GUI que
 replicamos, se aplican en cada operación; nada escribe en SQLite por fuera de
 GnuCash.
 
-Diseño y decisiones: [docs/adr/0001-daemon-grpc-sobre-libgnucash.md](docs/adr/0001-daemon-grpc-sobre-libgnucash.md)
+Diseño y decisiones:
+- [ADR 0001](docs/adr/0001-daemon-grpc-sobre-libgnucash.md): daemon gRPC fuera de proceso
+- [ADR 0002](docs/adr/0002-servidor-en-rust.md): implementación en Rust; las invariantes del motor como tipos
+
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
 ## Estructura
 
 ```
-proto/            contrato gRPC (fuente de verdad; de aquí se generan clientes)
-server/           gnucash-engine-server (C++17, enlaza libgnc-engine)
-docker/           build de libgnucash sin GUI + servidor
-examples/python/  cliente de ejemplo / prueba de humo
-docs/adr/         decisiones de arquitectura
+proto/                  contrato gRPC (fuente de verdad; de aquí se generan clientes)
+crates/gnucash-sys/     FFI cruda (bindgen) sobre libgnucash
+crates/gnucash/         wrapper seguro: todo el unsafe escrito a mano vive aquí
+crates/gnucash-server/  servidor gRPC (tonic), #![forbid(unsafe_code)]
+docker/                 build de libgnucash sin GUI, toolchain Rust y runtime
+scripts/                cargo-docker.sh: cargo dentro del contenedor
+examples/python/        cliente de ejemplo / prueba de humo
+docs/adr/               decisiones de arquitectura
 ```
+
+## Desarrollo
+
+`libgnucash` solo existe dentro del contenedor, así que cargo corre ahí:
+
+```bash
+scripts/cargo-docker.sh build
+scripts/cargo-docker.sh nextest run --workspace   # tests de integración (un proceso por test)
+scripts/cargo-docker.sh test --doc -p gnucash     # lo que el compilador debe rechazar
+scripts/cargo-docker.sh clippy --workspace --all-targets
+```
+
+El motor de GnuCash es global por proceso: usa `cargo nextest`, no
+`cargo test`, para los tests de integración.
 
 ## Compilar
 

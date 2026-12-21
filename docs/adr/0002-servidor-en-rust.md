@@ -73,4 +73,5 @@ Reescribir el daemon en Rust como un workspace de Cargo con tres crates:
 - **−** Hay que escribir y mantener a mano el wrapper sobre cada parte del API
   en C que se use.
 - **−** El build necesita libclang para bindgen.
-- El servidor C++ (`server/`) se borra cuando el de Rust lo iguale.
+- El servidor C++ se eliminó una vez verificada la paridad (está en el historial
+  de git, commit `a259080`).

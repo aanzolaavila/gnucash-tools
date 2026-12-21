@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1
-# Construye libgnucash (sin GUI) y el gnucash-engine-server.
-#   docker build -f docker/Dockerfile -t gnucash-engine-server .          (Rust)
-#   docker build -f docker/Dockerfile --target runtime-cpp -t …-cpp .     (C++)
+# Construye libgnucash (sin GUI) y el gnucash-engine-server (Rust).
+#   docker build -f docker/Dockerfile -t gnucash-engine-server .
 
 ARG UBUNTU=24.04
 ARG GNUCASH_VERSION=5.14
@@ -50,28 +49,6 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal \
       --default-toolchain stable --component clippy,rustfmt \
  && cargo install --locked cargo-nextest
 WORKDIR /work
-
-# ------------------------------------------------------------------ servidor (C++, se elimina al llegar a paridad)
-FROM libgnucash AS server-build
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      libgrpc++-dev libprotobuf-dev protobuf-compiler protobuf-compiler-grpc \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY proto /src/app/proto
-COPY server /src/app/server
-RUN cmake -S /src/app/server -B /build/app -G Ninja \
-      -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-      -DGNUCASH_PREFIX=/opt/gnucash \
-      -DPROTO_DIR=/src/app/proto \
- && cmake --build /build/app \
- && install -m 0755 /build/app/gnucash-engine-server /usr/local/bin/
-
-FROM server-build AS runtime-cpp
-ENV LD_LIBRARY_PATH=/opt/gnucash/lib:/opt/gnucash/lib/gnucash
-VOLUME /data
-EXPOSE 50051
-ENTRYPOINT ["gnucash-engine-server"]
-CMD ["--listen", "0.0.0.0:50051", "--book", "sqlite3:///data/book.gnucash", "--session-mode", "persistent"]
 
 # ------------------------------------------------------------------ servidor Rust
 FROM rust-dev AS rust-build
