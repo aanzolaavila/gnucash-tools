@@ -16,7 +16,7 @@ fn key_symbols_are_generated() {
     let _ = gnucash_sys::xaccSplitSetValue as unsafe extern "C" fn(_, _);
     let _ = gnucash_sys::gnc_pricedb_add_price as unsafe extern "C" fn(_, _) -> _;
     let _ = gnucash_sys::SessionOpenMode::SESSION_NORMAL_OPEN;
-    let _ = gnucash_sys::QofBackendError::ERR_BACKEND_LOCKED;
-    let _ = gnucash_sys::GNCAccountType::ACCT_TYPE_BANK;
+    let _ = gnucash_sys::ERR_BACKEND_LOCKED;
+    let _ = gnucash_sys::ACCT_TYPE_BANK;
     assert_eq!(gnucash_sys::gnc_numeric_new(1234, 100).denom, 100);
 }

@@ -43,7 +43,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       clang libclang-dev protobuf-compiler curl \
     && rm -rf /var/lib/apt/lists/*
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH \
-    GNUCASH_PREFIX=/opt/gnucash
+    GNUCASH_PREFIX=/opt/gnucash \
+    LD_LIBRARY_PATH=/opt/gnucash/lib:/opt/gnucash/lib/gnucash
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal \
       --default-toolchain stable --component clippy,rustfmt \
  && cargo install --locked cargo-nextest

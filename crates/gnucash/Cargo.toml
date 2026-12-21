@@ -1,0 +1,20 @@
+[package]
+name = "gnucash"
+description = "Wrapper seguro sobre libgnucash: todo el unsafe escrito a mano vive aquí"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+gnucash-sys = { path = "../gnucash-sys" }
+thiserror = "2"
+tokio = { version = "1", default-features = false, features = ["sync"] }
+
+[dev-dependencies]
+tempfile = "3"
+# Inspecciona el archivo SQLite sin pasar por el motor.
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[lints]
+workspace = true
