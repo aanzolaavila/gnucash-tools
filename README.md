@@ -8,6 +8,7 @@ GnuCash.
 Diseño y decisiones:
 - [ADR 0001](docs/adr/0001-daemon-grpc-sobre-libgnucash.md): daemon gRPC fuera de proceso
 - [ADR 0002](docs/adr/0002-servidor-en-rust.md): implementación en Rust; las invariantes del motor como tipos
+- [ADR 0003](docs/adr/0003-build-reproducible-con-nix.md): build reproducible con Nix dentro de Docker
 
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
@@ -18,31 +19,48 @@ proto/                  contrato gRPC (fuente de verdad; de aquí se generan cli
 crates/gnucash-sys/     FFI cruda (bindgen) sobre libgnucash
 crates/gnucash/         wrapper seguro: todo el unsafe escrito a mano vive aquí
 crates/gnucash-server/  servidor gRPC (tonic), #![forbid(unsafe_code)]
-docker/                 build de libgnucash sin GUI, toolchain Rust y runtime
-scripts/                cargo-docker.sh: cargo dentro del contenedor
+flake.nix, flake.lock   build reproducible: versiones exactas de todo (ver abajo)
+nix/                    derivaciones: libgnucash 5.14, servidor, imagen OCI, shells
+scripts/                ejecutar Nix dentro de Docker (no hace falta Nix en el host)
 examples/python/        cliente de ejemplo / prueba de humo
 docs/adr/               decisiones de arquitectura
 ```
 
-## Desarrollo
+## Build reproducible
 
-`libgnucash` solo existe dentro del contenedor, así que cargo corre ahí:
+Todo se construye con Nix dentro de un contenedor, con versiones exactas:
+
+| Qué | Versión fijada | Dónde |
+|---|---|---|
+| Nix (contenedor) | `nixos/nix:2.36.1` por digest `sha256:c6d705b3…` | `scripts/nix-docker.sh` |
+| nixpkgs | commit `278fc098` de `nixos-26.11` + `narHash` | `flake.nix`, `flake.lock` |
+| GnuCash | 5.14, tarball verificado por `sha256` | `nix/libgnucash.nix` |
+| Rust | stable 1.100.1; nightly 2026-12-15 (solo ASan) | `flake.nix` (rust-overlay fijado) |
+| Crates | `Cargo.lock` (con checksums), build offline | `nix/server.nix` |
+
+El registro global de flakes está deshabilitado (`flake-registry =`), así que
+cualquier referencia sin fijar falla en vez de resolverse a otra versión. La
+imagen se genera con `dockerTools`: mismo commit, mismos bytes (fecha 1970) y
+solo el cierre de runtime. `disallowedRequisites` hace fallar el build si la
+toolchain, gcc o Guile se cuelan en ella.
+
+El store de Nix persiste en el volumen Docker `gnucash-api-nix`.
 
 ```bash
-scripts/cargo-docker.sh build
-scripts/cargo-docker.sh nextest run --workspace   # tests de integración (un proceso por test)
-scripts/cargo-docker.sh test --doc -p gnucash     # lo que el compilador debe rechazar
-scripts/cargo-docker.sh clippy --workspace --all-targets
+scripts/load-image.sh                          # construye la imagen y la carga en Docker
+scripts/nix-docker.sh flake check              # build + tests en el sandbox de Nix
+```
+
+## Desarrollo
+
+```bash
+scripts/dev.sh cargo nextest run --workspace   # tests de integración (un proceso por test)
+scripts/dev.sh cargo test --doc -p gnucash     # lo que el compilador debe rechazar
+scripts/dev.sh cargo clippy --workspace --all-targets
 ```
 
 El motor de GnuCash es global por proceso: usa `cargo nextest`, no
 `cargo test`, para los tests de integración.
-
-## Compilar
-
-```bash
-docker build -f docker/Dockerfile -t gnucash-engine-server .
-```
 
 ## Ejecutar
 
@@ -50,7 +68,7 @@ El libro se monta en `/data`. **Haz una copia de tu libro real antes de
 probar.**
 
 ```bash
-docker run --rm -p 50051:50051 -v "$PWD/data:/data" gnucash-engine-server \
+docker run --rm -p 50051:50051 -v "$PWD/data:/data" gnucash-engine-server:0.1.0-gnucash-5.14 \
   --listen 0.0.0.0:50051 --book sqlite3:///data/book.gnucash --session-mode per-request
 ```
 
