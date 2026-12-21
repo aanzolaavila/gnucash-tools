@@ -99,14 +99,14 @@ fn pb_account_type(t: Option<AccountType>) -> pb::AccountType {
     }
 }
 
-fn pb_numeric(n: Numeric) -> pb::Numeric {
+pub(crate) fn pb_numeric(n: Numeric) -> pb::Numeric {
     pb::Numeric {
         num: n.num(),
         denom: n.denom(),
     }
 }
 
-fn pb_date(d: Option<Date>) -> Option<pb::Date> {
+pub(crate) fn pb_date(d: Option<Date>) -> Option<pb::Date> {
     d.map(|d| pb::Date {
         year: d.year(),
         month: d.month() as i32,

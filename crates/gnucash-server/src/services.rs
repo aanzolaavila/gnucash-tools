@@ -21,7 +21,7 @@ use crate::convert::{self, find_account, show_commodity, show_date, show_ref};
 use crate::error::{at, to_status};
 use crate::pb;
 
-type Rpc<T> = Result<Response<T>, Status>;
+pub(crate) type Rpc<T> = Result<Response<T>, Status>;
 
 #[derive(Debug, Clone)]
 pub struct Services {
@@ -34,7 +34,7 @@ impl Services {
     }
 
     /// Corre `f` en el hilo del motor y registra el resultado de la RPC.
-    async fn call<T: Summary + Debug + Send + 'static>(
+    pub(crate) async fn call<T: Summary + Debug + Send + 'static>(
         &self,
         f: impl FnOnce(&mut gnucash::EngineCtx) -> gnucash::Result<T> + Send + 'static,
     ) -> Rpc<T> {
@@ -102,13 +102,13 @@ fn build_transaction<'b>(
 }
 
 /// Registra la petición completa (solo en debug) y la desenvuelve.
-fn inner<T: Debug>(req: Request<T>) -> T {
+pub(crate) fn inner<T: Debug>(req: Request<T>) -> T {
     tracing::debug!(peer = ?req.remote_addr(), request = ?req.get_ref(), "request");
     req.into_inner()
 }
 
 /// Resumen de una respuesta para la línea `info` de cada RPC.
-trait Summary {
+pub(crate) trait Summary {
     fn summary(&self) -> String;
 }
 
