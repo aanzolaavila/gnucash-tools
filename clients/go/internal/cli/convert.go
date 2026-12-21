@@ -84,6 +84,14 @@ func ParseDate(s string) (*pb.Date, error) {
 	return &pb.Date{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}, nil
 }
 
+// ParseOptDate acepta YYYY-MM-DD; vacío significa "sin fecha" (nil).
+func ParseOptDate(s string) (*pb.Date, error) {
+	if s == "" {
+		return nil, nil
+	}
+	return ParseDate(s)
+}
+
 func FormatDate(d *pb.Date) string {
 	if d == nil {
 		return ""

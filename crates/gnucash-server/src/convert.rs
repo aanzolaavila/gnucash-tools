@@ -130,6 +130,63 @@ pub fn pb_account(a: Account<'_>) -> pb::Account {
         placeholder: a.is_placeholder(),
         hidden: a.is_hidden(),
         balance: Some(pb_numeric(a.balance())),
+        total_balance: Some(pb_numeric(a.total_balance())),
+    }
+}
+
+pub fn pb_register(r: gnucash::Register<'_>) -> pb::AccountRegister {
+    pb::AccountRegister {
+        account: Some(pb_account(r.account)),
+        opening_balance: Some(pb_numeric(r.opening_balance)),
+        closing_balance: Some(pb_numeric(r.closing_balance)),
+        entries: r
+            .entries
+            .into_iter()
+            .map(|e| pb::RegisterEntry {
+                split_guid: e.split.guid().to_string(),
+                transaction_guid: e.transaction.guid().to_string(),
+                post_date: pb_date(e.transaction.post_date()),
+                num: e.transaction.num(),
+                description: e.transaction.description(),
+                memo: e.split.memo(),
+                action: e.split.action(),
+                transfer_account: e.transfer.map(|a| a.full_name()).unwrap_or_default(),
+                transfer_account_guid: e.transfer.map(|a| a.guid().to_string()).unwrap_or_default(),
+                split_count: i32::try_from(e.split_count).unwrap_or(i32::MAX),
+                reconcile_state: e.split.reconcile_state().as_char().to_string(),
+                amount: Some(pb_numeric(e.split.amount())),
+                value: Some(pb_numeric(e.split.value())),
+                balance: Some(pb_numeric(e.balance)),
+            })
+            .collect(),
+    }
+}
+
+pub fn opt_date(d: Option<pb::Date>, field: &str) -> Result<Option<Date>> {
+    match d {
+        Some(d) => date(Some(d), field).map(Some),
+        None => Ok(None),
+    }
+}
+
+pub fn pb_balance(a: Account<'_>, as_of: Option<Date>, include_subaccounts: bool) -> pb::Balance {
+    let balance = match as_of {
+        Some(d) => a.balance_as_of(d, include_subaccounts),
+        None if include_subaccounts => a.total_balance(),
+        None => a.balance(),
+    };
+    pb::Balance {
+        account_guid: a.guid().to_string(),
+        account_full_name: a.full_name(),
+        commodity: a.commodity().map(|c| pb::CommodityRef {
+            namespace: c.namespace(),
+            mnemonic: c.mnemonic(),
+        }),
+        as_of: pb_date(as_of),
+        include_subaccounts,
+        balance: Some(pb_numeric(balance)),
+        cleared: Some(pb_numeric(a.cleared_balance(include_subaccounts))),
+        reconciled: Some(pb_numeric(a.reconciled_balance(include_subaccounts))),
     }
 }
 

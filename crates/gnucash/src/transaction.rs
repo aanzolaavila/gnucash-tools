@@ -162,7 +162,7 @@ pub struct Split<'b> {
 impl<'b> Split<'b> {
     /// # Safety
     /// `p` debe ser nulo o un split vivo del libro prestado por `'b`.
-    unsafe fn from_raw(p: *mut sys::Split) -> Option<Self> {
+    pub(crate) unsafe fn from_raw(p: *mut sys::Split) -> Option<Self> {
         NonNull::new(p).map(|ptr| Self {
             ptr,
             _b: PhantomData,
@@ -200,6 +200,31 @@ impl<'b> Split<'b> {
     pub fn reconcile_state(self) -> ReconcileState {
         // SAFETY: split vivo.
         ReconcileState::from_char(unsafe { sys::xaccSplitGetReconcile(self.raw()) } as u8)
+    }
+    /// Transacción a la que pertenece.
+    pub fn transaction(self) -> Transaction<'b> {
+        // SAFETY: split vivo; todo split tiene transacción padre del mismo libro.
+        unsafe { Transaction::from_raw(sys::xaccSplitGetParent(self.raw())) }
+            .expect("split without parent transaction")
+    }
+    /// Saldo de la cuenta inmediatamente después de este split (el "saldo
+    /// corrido" del registro de GnuCash), en el commodity de la cuenta.
+    pub fn running_balance(self) -> Numeric {
+        // SAFETY: split vivo.
+        Numeric::from_sys(unsafe { sys::xaccSplitGetBalance(self.raw()) })
+    }
+    /// El otro split si la transacción tiene exactamente dos.
+    pub fn other_split(self) -> Option<Split<'b>> {
+        // SAFETY: split vivo; devuelve nulo o un split de la misma transacción.
+        unsafe { Split::from_raw(sys::xaccSplitGetOtherSplit(self.raw())) }
+    }
+    /// Fecha de conciliación, si el split está conciliado.
+    pub fn date_reconciled(self) -> Option<Date> {
+        if self.reconcile_state() != ReconcileState::Reconciled {
+            return None;
+        }
+        // SAFETY: split vivo.
+        Date::from_time64(unsafe { sys::xaccSplitGetDateReconciled(self.raw()) })
     }
 }
 

@@ -17,12 +17,12 @@ func accountCmd(o *opts) *cobra.Command {
 		Short:   "Cuentas (AccountService)",
 		Long:    "Las cuentas se referencian por GUID (32 dígitos hex) o por nombre completo, p. ej. \"Activos:Banco\".",
 	}
-	cmd.AddCommand(accountList(o), accountGet(o), accountCreate(o))
+	cmd.AddCommand(accountList(o), accountGet(o), accountCreate(o), accountRegister(o), accountBalance(o))
 	return cmd
 }
 
 func accountTable(w *tabwriter.Writer, accounts ...*pb.Account) {
-	row(w, "FULL NAME", "TYPE", "COMMODITY", "BALANCE", "FLAGS", "GUID")
+	row(w, "FULL NAME", "TYPE", "COMMODITY", "BALANCE", "TOTAL", "FLAGS", "GUID")
 	for _, a := range accounts {
 		var flags []string
 		if a.Placeholder {
@@ -32,7 +32,7 @@ func accountTable(w *tabwriter.Writer, accounts ...*pb.Account) {
 			flags = append(flags, "hidden")
 		}
 		row(w, a.FullName, FormatAccountType(a.Type), FormatCommodity(a.Commodity),
-			FormatNumeric(a.Balance), strings.Join(flags, ","), a.Guid)
+			FormatNumeric(a.Balance), FormatNumeric(a.TotalBalance), strings.Join(flags, ","), a.Guid)
 	}
 }
 
@@ -101,5 +101,79 @@ func accountCreate(o *opts) *cobra.Command {
 	f.BoolVar(&req.Placeholder, "placeholder", false, "cuenta agrupadora: no admite splits")
 	_ = cmd.MarkFlagRequired("type")
 	_ = cmd.MarkFlagRequired("commodity")
+	return cmd
+}
+
+func accountRegister(o *opts) *cobra.Command {
+	var from, to string
+	cmd := &cobra.Command{
+		Use:     "register CUENTA",
+		Aliases: []string{"reg"},
+		Short:   "Registro de la cuenta: splits en orden con saldo corrido",
+		Example: `  gncctl account register Activos:Banco --from 2026-12-01 --to 2026-12-31`,
+		Args:    cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			req := &pb.GetAccountRegisterRequest{Account: ParseAccountRef(args[0])}
+			var err error
+			if req.FromDate, err = ParseOptDate(from); err != nil {
+				return err
+			}
+			if req.ToDate, err = ParseOptDate(to); err != nil {
+				return err
+			}
+			return run(o, func(ctx context.Context, c *client) (*pb.AccountRegister, error) {
+				return c.account.GetAccountRegister(ctx, req)
+			}, func(w *tabwriter.Writer, r *pb.AccountRegister) {
+				row(w, "account:", r.Account.GetFullName()+" ("+FormatCommodity(r.Account.GetCommodity())+")")
+				row(w, "opening balance:", FormatNumeric(r.OpeningBalance))
+				row(w)
+				row(w, "DATE", "NUM", "DESCRIPTION", "TRANSFER", "R", "AMOUNT", "BALANCE", "TRANSACTION")
+				for _, e := range r.Entries {
+					transfer := e.TransferAccount
+					if e.SplitCount > 2 {
+						transfer = "-- Split Transaction --"
+					}
+					row(w, FormatDate(e.PostDate), e.Num, e.Description, transfer, e.ReconcileState,
+						FormatNumeric(e.Amount), FormatNumeric(e.Balance), e.TransactionGuid)
+				}
+				row(w)
+				row(w, "closing balance:", FormatNumeric(r.ClosingBalance))
+			})
+		},
+	}
+	cmd.Flags().StringVar(&from, "from", "", "desde YYYY-MM-DD (incluido)")
+	cmd.Flags().StringVar(&to, "to", "", "hasta YYYY-MM-DD (incluido)")
+	return cmd
+}
+
+func accountBalance(o *opts) *cobra.Command {
+	var asOf string
+	var sub bool
+	cmd := &cobra.Command{
+		Use:   "balance CUENTA",
+		Short: "Saldo de la cuenta (a una fecha, con o sin subcuentas), compensado y conciliado",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			req := &pb.GetBalanceRequest{Account: ParseAccountRef(args[0]), IncludeSubaccounts: sub}
+			var err error
+			if req.AsOf, err = ParseOptDate(asOf); err != nil {
+				return err
+			}
+			return run(o, func(ctx context.Context, c *client) (*pb.Balance, error) {
+				return c.account.GetBalance(ctx, req)
+			}, func(w *tabwriter.Writer, b *pb.Balance) {
+				row(w, "account:", b.AccountFullName)
+				if b.AsOf != nil {
+					row(w, "as of:", FormatDate(b.AsOf))
+				}
+				row(w, "subaccounts:", b.IncludeSubaccounts)
+				row(w, "balance:", FormatNumeric(b.Balance)+" "+FormatCommodity(b.Commodity))
+				row(w, "cleared:", FormatNumeric(b.Cleared))
+				row(w, "reconciled:", FormatNumeric(b.Reconciled))
+			})
+		},
+	}
+	cmd.Flags().StringVar(&asOf, "as-of", "", "saldo al final de ese día YYYY-MM-DD")
+	cmd.Flags().BoolVar(&sub, "subaccounts", false, "incluir subcuentas")
 	return cmd
 }

@@ -130,6 +130,18 @@ impl Summary for pb::Account {
     }
 }
 
+impl Summary for pb::AccountRegister {
+    fn summary(&self) -> String {
+        format!("entries={}", self.entries.len())
+    }
+}
+
+impl Summary for pb::Balance {
+    fn summary(&self) -> String {
+        format!("account={}", self.account_full_name)
+    }
+}
+
 impl Summary for pb::Transaction {
     fn summary(&self) -> String {
         let replayed = if self.replayed { " replayed" } else { "" };
@@ -218,6 +230,44 @@ impl pb::account_service_server::AccountService for Services {
                     req.account,
                     "account",
                 )?))
+            })
+        })
+        .await
+    }
+
+    #[instrument(name = "GetAccountRegister", skip_all, fields(
+        account = %show_ref(&req.get_ref().account),
+        from = %show_date(&req.get_ref().from_date),
+        to = %show_date(&req.get_ref().to_date),
+    ))]
+    async fn get_account_register(
+        &self,
+        req: Request<pb::GetAccountRegisterRequest>,
+    ) -> Rpc<pb::AccountRegister> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.read(|book| {
+                let from = convert::opt_date(req.from_date, "from_date")?;
+                let to = convert::opt_date(req.to_date, "to_date")?;
+                let account = find_account(book, req.account, "account")?;
+                Ok(convert::pb_register(account.register(from, to)?))
+            })
+        })
+        .await
+    }
+
+    #[instrument(name = "GetBalance", skip_all, fields(
+        account = %show_ref(&req.get_ref().account),
+        as_of = %show_date(&req.get_ref().as_of),
+        include_subaccounts = req.get_ref().include_subaccounts,
+    ))]
+    async fn get_balance(&self, req: Request<pb::GetBalanceRequest>) -> Rpc<pb::Balance> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.read(|book| {
+                let as_of = convert::opt_date(req.as_of, "as_of")?;
+                let account = find_account(book, req.account, "account")?;
+                Ok(convert::pb_balance(account, as_of, req.include_subaccounts))
             })
         })
         .await

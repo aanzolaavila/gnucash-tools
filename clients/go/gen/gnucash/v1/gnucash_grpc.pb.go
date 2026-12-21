@@ -124,9 +124,11 @@ var BookService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	AccountService_ListAccounts_FullMethodName  = "/gnucash.v1.AccountService/ListAccounts"
-	AccountService_GetAccount_FullMethodName    = "/gnucash.v1.AccountService/GetAccount"
-	AccountService_CreateAccount_FullMethodName = "/gnucash.v1.AccountService/CreateAccount"
+	AccountService_ListAccounts_FullMethodName       = "/gnucash.v1.AccountService/ListAccounts"
+	AccountService_GetAccount_FullMethodName         = "/gnucash.v1.AccountService/GetAccount"
+	AccountService_CreateAccount_FullMethodName      = "/gnucash.v1.AccountService/CreateAccount"
+	AccountService_GetAccountRegister_FullMethodName = "/gnucash.v1.AccountService/GetAccountRegister"
+	AccountService_GetBalance_FullMethodName         = "/gnucash.v1.AccountService/GetBalance"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -136,6 +138,10 @@ type AccountServiceClient interface {
 	ListAccounts(ctx context.Context, in *ListAccountsRequest, opts ...grpc.CallOption) (*ListAccountsResponse, error)
 	GetAccount(ctx context.Context, in *GetAccountRequest, opts ...grpc.CallOption) (*Account, error)
 	CreateAccount(ctx context.Context, in *CreateAccountRequest, opts ...grpc.CallOption) (*Account, error)
+	// Registro de la cuenta (vista "account register" de GnuCash): sus splits
+	// en orden, con saldo corrido y cuenta de contrapartida.
+	GetAccountRegister(ctx context.Context, in *GetAccountRegisterRequest, opts ...grpc.CallOption) (*AccountRegister, error)
+	GetBalance(ctx context.Context, in *GetBalanceRequest, opts ...grpc.CallOption) (*Balance, error)
 }
 
 type accountServiceClient struct {
@@ -176,6 +182,26 @@ func (c *accountServiceClient) CreateAccount(ctx context.Context, in *CreateAcco
 	return out, nil
 }
 
+func (c *accountServiceClient) GetAccountRegister(ctx context.Context, in *GetAccountRegisterRequest, opts ...grpc.CallOption) (*AccountRegister, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AccountRegister)
+	err := c.cc.Invoke(ctx, AccountService_GetAccountRegister_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) GetBalance(ctx context.Context, in *GetBalanceRequest, opts ...grpc.CallOption) (*Balance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Balance)
+	err := c.cc.Invoke(ctx, AccountService_GetBalance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
@@ -183,6 +209,10 @@ type AccountServiceServer interface {
 	ListAccounts(context.Context, *ListAccountsRequest) (*ListAccountsResponse, error)
 	GetAccount(context.Context, *GetAccountRequest) (*Account, error)
 	CreateAccount(context.Context, *CreateAccountRequest) (*Account, error)
+	// Registro de la cuenta (vista "account register" de GnuCash): sus splits
+	// en orden, con saldo corrido y cuenta de contrapartida.
+	GetAccountRegister(context.Context, *GetAccountRegisterRequest) (*AccountRegister, error)
+	GetBalance(context.Context, *GetBalanceRequest) (*Balance, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -201,6 +231,12 @@ func (UnimplementedAccountServiceServer) GetAccount(context.Context, *GetAccount
 }
 func (UnimplementedAccountServiceServer) CreateAccount(context.Context, *CreateAccountRequest) (*Account, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateAccount not implemented")
+}
+func (UnimplementedAccountServiceServer) GetAccountRegister(context.Context, *GetAccountRegisterRequest) (*AccountRegister, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAccountRegister not implemented")
+}
+func (UnimplementedAccountServiceServer) GetBalance(context.Context, *GetBalanceRequest) (*Balance, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBalance not implemented")
 }
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
@@ -277,6 +313,42 @@ func _AccountService_CreateAccount_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_GetAccountRegister_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAccountRegisterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).GetAccountRegister(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_GetAccountRegister_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).GetAccountRegister(ctx, req.(*GetAccountRegisterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_GetBalance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBalanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).GetBalance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_GetBalance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).GetBalance(ctx, req.(*GetBalanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -295,6 +367,14 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateAccount",
 			Handler:    _AccountService_CreateAccount_Handler,
+		},
+		{
+			MethodName: "GetAccountRegister",
+			Handler:    _AccountService_GetAccountRegister_Handler,
+		},
+		{
+			MethodName: "GetBalance",
+			Handler:    _AccountService_GetBalance_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

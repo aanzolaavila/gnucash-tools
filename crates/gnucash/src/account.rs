@@ -8,7 +8,8 @@ use crate::book::{Book, Writable};
 use crate::commodity::Commodity;
 use crate::error::{Error, Result};
 use crate::ffi::{self, GString, OwnedList};
-use crate::types::{AccountType, Guid, Numeric};
+use crate::transaction::Split;
+use crate::types::{AccountType, Date, Guid, Numeric};
 
 /// Cuenta del libro. Handle `Copy`, `!Send`, atado al préstamo del libro:
 /// no puede sobrevivir al closure de lectura/escritura ni cruzar hilos.
@@ -89,6 +90,58 @@ impl<'b> Account<'b> {
     pub fn balance(self) -> Numeric {
         // SAFETY: cuenta viva.
         Numeric::from_sys(unsafe { sys::xaccAccountGetBalance(self.raw()) })
+    }
+    /// Saldo con subcuentas (columna "Total" del árbol de cuentas), en el
+    /// commodity de la cuenta.
+    pub fn total_balance(self) -> Numeric {
+        // SAFETY: cuenta viva; NULL = commodity de la propia cuenta.
+        Numeric::from_sys(unsafe {
+            sys::xaccAccountGetBalanceInCurrency(self.raw(), std::ptr::null(), 1)
+        })
+    }
+    /// Saldo de los splits conciliados o compensados (`c`/`y`), actual.
+    pub fn cleared_balance(self, include_subaccounts: bool) -> Numeric {
+        // SAFETY: cuenta viva; NULL = commodity de la propia cuenta.
+        Numeric::from_sys(unsafe {
+            sys::xaccAccountGetClearedBalanceInCurrency(
+                self.raw(),
+                std::ptr::null(),
+                include_subaccounts.into(),
+            )
+        })
+    }
+    /// Saldo de los splits conciliados (`y`), actual.
+    pub fn reconciled_balance(self, include_subaccounts: bool) -> Numeric {
+        // SAFETY: cuenta viva; NULL = commodity de la propia cuenta.
+        Numeric::from_sys(unsafe {
+            sys::xaccAccountGetReconciledBalanceInCurrency(
+                self.raw(),
+                std::ptr::null(),
+                include_subaccounts.into(),
+            )
+        })
+    }
+    /// Saldo al final del día `date` (incluye los splits de ese día).
+    pub fn balance_as_of(self, date: Date, include_subaccounts: bool) -> Numeric {
+        // SAFETY: cuenta viva; NULL = commodity de la propia cuenta.
+        Numeric::from_sys(unsafe {
+            sys::xaccAccountGetBalanceAsOfDateInCurrency(
+                self.raw(),
+                date.to_time64_end(),
+                std::ptr::null_mut(),
+                include_subaccounts.into(),
+            )
+        })
+    }
+    /// Splits propios en el orden del registro de GnuCash (fecha, número,
+    /// fecha de ingreso).
+    pub fn splits(self) -> Vec<Split<'b>> {
+        // SAFETY: lista interna de la cuenta (no se libera); se recorre de
+        // inmediato, sin modificar la cuenta.
+        unsafe { ffi::ListIter::new(sys::xaccAccountGetSplitList(self.raw())) }
+            // SAFETY: los elementos son splits de esta cuenta.
+            .filter_map(|p| unsafe { Split::from_raw(p.cast()) })
+            .collect()
     }
 }
 

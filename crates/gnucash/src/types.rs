@@ -188,6 +188,12 @@ impl Date {
         unsafe { sys::gnc_dmy2time64_neutral(self.day.into(), self.month.into(), self.year) }
     }
 
+    /// Último segundo del día (hora local), para saldos "al final del día".
+    pub(crate) fn to_time64_end(self) -> sys::time64 {
+        // SAFETY: función pura sobre día/mes/año ya validados.
+        unsafe { sys::gnc_dmy2time64_end(self.day() as i32, self.month() as i32, self.year()) }
+    }
+
     pub(crate) fn from_time64(t: sys::time64) -> Option<Self> {
         // SAFETY: función pura.
         Self::from_gdate(&unsafe { sys::time64_to_gdate(t) })

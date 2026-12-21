@@ -73,6 +73,7 @@ mod engine;
 mod error;
 mod ffi;
 mod price;
+mod register;
 mod session;
 mod transaction;
 mod types;
@@ -83,6 +84,7 @@ pub use commodity::{Commodity, Currency, Money};
 pub use engine::{Engine, EngineConfig, EngineCtx};
 pub use error::{BackendErrorKind, Error, Result};
 pub use price::{NewPrice, PriceInfo, PriceType};
+pub use register::{Register, RegisterEntry};
 pub use session::SessionMode;
 pub use transaction::{
     Balanced, Committed, MAX_IDEMPOTENCY_KEY_LEN, ReconcileState, Split, SplitInput, Transaction,

@@ -76,6 +76,15 @@ func TestAccountTypes(t *testing.T) {
 	}
 }
 
+func TestParseOptDate(t *testing.T) {
+	if d, err := ParseOptDate(""); d != nil || err != nil {
+		t.Errorf("ParseOptDate(\"\") = %v, %v; quiero nil, nil", d, err)
+	}
+	if d, err := ParseOptDate("2026-12-01"); err != nil || d.Day != 1 {
+		t.Errorf("ParseOptDate = %v, %v", d, err)
+	}
+}
+
 func TestParseDate(t *testing.T) {
 	if d, err := ParseDate("2026-12-15"); err != nil || d.Year != 2026 || d.Month != 12 || d.Day != 15 {
 		t.Errorf("ParseDate = %v, %v", d, err)

@@ -180,3 +180,111 @@ fn batches_are_atomic() {
         .unwrap_err();
     assert!(matches!(err, Error::InvalidArgument(_)));
 }
+
+fn acc<'b>(b: &'b Book<'_, Writable>, name: &str) -> Account<'b> {
+    b.account(&AccountRef::FullName(name.into())).unwrap()
+}
+
+#[test]
+fn account_register_and_balances() {
+    let f = start(SessionMode::Persistent, true);
+    seed(&f.engine);
+    f.engine
+        .run(|ctx| {
+            ctx.write(|b| {
+                for (cents, day) in [(1000, 1), (250, 10), (400, 20)] {
+                    b.commit_transaction(usd_tx(
+                        b,
+                        "Activos:Banco",
+                        "Gastos:Comida",
+                        cents,
+                        day,
+                        "",
+                    )?)?;
+                }
+                // Transacción de 3 splits el día 10.
+                let p = |n: &str| PostableAccount::try_from(acc(b, n)).unwrap();
+                let s = |a, v| SplitInput {
+                    account: a,
+                    value: n(v, 100),
+                    amount: None,
+                    memo: String::new(),
+                    action: String::new(),
+                };
+                let tx = TxBuilder::new(b.currency("USD")?, Date::new(2026, 12, 10)?)
+                    .description("dividida")
+                    .split(s(p("Gastos:Comida"), 100))?
+                    .split(s(p("Gastos:Comida"), 200))?
+                    .split(s(p("Activos:Banco"), -300))?
+                    .balance()?;
+                b.commit_transaction(tx)?;
+                Ok(())
+            })
+        })
+        .unwrap();
+
+    f.engine
+        .run(|ctx| {
+            ctx.write(|b| {
+                let banco = acc(b, "Activos:Banco");
+                let all = banco.register(None, None)?;
+                let rows: Vec<_> = all
+                    .entries
+                    .iter()
+                    .map(|e| {
+                        (
+                            e.transaction.post_date().unwrap().day(),
+                            e.split.amount().num(),
+                            e.balance.num(),
+                            e.split_count,
+                            e.transfer.map(|a| a.full_name()),
+                        )
+                    })
+                    .collect();
+                let comida = Some("Gastos:Comida".to_string());
+                assert_eq!(rows[0], (1, -1000, -1000, 2, comida.clone()));
+                assert_eq!(rows[3], (20, -400, -1950, 2, comida.clone()));
+                // El día 10 hay dos transacciones; la de 3 splits no tiene contrapartida única.
+                assert!(rows[1..3].iter().any(|r| r.3 == 3 && r.4.is_none()));
+                assert_eq!(all.opening_balance.num(), 0);
+                assert_eq!(all.closing_balance.num(), -1950);
+
+                let mid = banco.register(
+                    Some(Date::new(2026, 12, 5)?),
+                    Some(Date::new(2026, 12, 15)?),
+                )?;
+                assert_eq!(mid.entries.len(), 2);
+                assert_eq!(mid.opening_balance.num(), -1000);
+                assert_eq!(mid.closing_balance.num(), -1550);
+
+                // Saldo a una fecha: incluye los splits de ese mismo día.
+                assert_eq!(
+                    banco.balance_as_of(Date::new(2026, 12, 9)?, false).num(),
+                    -1000
+                );
+                assert_eq!(
+                    banco.balance_as_of(Date::new(2026, 12, 10)?, false).num(),
+                    -1550
+                );
+                // Total del padre placeholder = saldo de su subcuenta.
+                let activos = acc(b, "Activos");
+                assert_eq!(activos.balance().num(), 0);
+                assert_eq!(activos.total_balance().num(), -1950);
+                assert_eq!(
+                    activos.balance_as_of(Date::new(2026, 12, 10)?, true).num(),
+                    -1550
+                );
+                assert_eq!(banco.cleared_balance(false).num(), 0);
+
+                let err = banco
+                    .register(
+                        Some(Date::new(2026, 12, 20)?),
+                        Some(Date::new(2026, 12, 1)?),
+                    )
+                    .unwrap_err();
+                assert!(matches!(err, Error::InvalidArgument(_)));
+                Ok(())
+            })
+        })
+        .unwrap();
+}

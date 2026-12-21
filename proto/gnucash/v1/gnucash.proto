@@ -77,6 +77,10 @@ service AccountService {
   rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
   rpc GetAccount(GetAccountRequest) returns (Account);
   rpc CreateAccount(CreateAccountRequest) returns (Account);
+  // Registro de la cuenta (vista "account register" de GnuCash): sus splits
+  // en orden, con saldo corrido y cuenta de contrapartida.
+  rpc GetAccountRegister(GetAccountRegisterRequest) returns (AccountRegister);
+  rpc GetBalance(GetBalanceRequest) returns (Balance);
 }
 
 message Account {
@@ -91,6 +95,7 @@ message Account {
   bool placeholder = 9;
   bool hidden = 10;
   Numeric balance = 11;  // saldo propio (sin subcuentas), en el commodity de la cuenta
+  Numeric total_balance = 12;  // con subcuentas (columna "Total" del árbol)
 }
 
 message ListAccountsRequest {
@@ -103,6 +108,55 @@ message ListAccountsResponse {
 
 message GetAccountRequest {
   AccountRef account = 1;
+}
+
+message GetAccountRegisterRequest {
+  AccountRef account = 1;
+  Date from_date = 2;  // opcional; incluido
+  Date to_date = 3;    // opcional; incluido
+}
+
+message RegisterEntry {
+  string split_guid = 1;
+  string transaction_guid = 2;
+  Date post_date = 3;
+  string num = 4;
+  string description = 5;
+  string memo = 6;
+  string action = 7;
+  // Cuenta del otro split si la transacción tiene exactamente dos; vacío si
+  // tiene más (la GUI muestra "-- Split Transaction --").
+  string transfer_account = 8;
+  string transfer_account_guid = 9;
+  int32 split_count = 10;
+  string reconcile_state = 11;  // "n" | "c" | "y" | "f" | "v"
+  Numeric amount = 12;   // en el commodity de la cuenta (con signo)
+  Numeric value = 13;    // en la moneda de la transacción
+  Numeric balance = 14;  // saldo de la cuenta después de este split
+}
+
+message AccountRegister {
+  Account account = 1;
+  Numeric opening_balance = 2;  // antes de from_date
+  repeated RegisterEntry entries = 3;
+  Numeric closing_balance = 4;  // al final del rango
+}
+
+message GetBalanceRequest {
+  AccountRef account = 1;
+  Date as_of = 2;  // opcional: saldo al final de ese día; vacío = todo
+  bool include_subaccounts = 3;
+}
+
+message Balance {
+  string account_guid = 1;
+  string account_full_name = 2;
+  CommodityRef commodity = 3;
+  Date as_of = 4;
+  bool include_subaccounts = 5;
+  Numeric balance = 6;
+  Numeric cleared = 7;     // splits "c" o "y", a la fecha actual
+  Numeric reconciled = 8;  // splits "y", a la fecha actual
 }
 
 message CreateAccountRequest {
