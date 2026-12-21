@@ -22,3 +22,17 @@ const char *gnc_version(void);
  * Prototipos copiados de GnuCash 5.14 (libgnucash/engine/qofinstance-p.h). */
 void qof_instance_set_kvp (QofInstance *, GValue const * value, unsigned count, ...);
 void qof_instance_get_kvp (QofInstance *, GValue * value, unsigned count, ...);
+
+/* Lotes: libgnucash 5.14 exporta estos símbolos pero no instala gnc-lot.h.
+ * Prototipos copiados de libgnucash/engine/gnc-lot.h. */
+GNCLot *gnc_lot_new (QofBook *);
+GNCLot *gnc_lot_lookup (const GncGUID *guid, QofBook *book);
+void gnc_lot_begin_edit (GNCLot *lot);
+void gnc_lot_commit_edit (GNCLot *lot);
+void gnc_lot_add_split (GNCLot *, Split *);
+SplitList *gnc_lot_get_split_list (const GNCLot *);
+Account *gnc_lot_get_account (const GNCLot *);
+gnc_numeric gnc_lot_get_balance (GNCLot *);
+gboolean gnc_lot_is_closed (GNCLot *);
+const char *gnc_lot_get_title (const GNCLot *);
+void gnc_lot_set_title (GNCLot *, const char *);

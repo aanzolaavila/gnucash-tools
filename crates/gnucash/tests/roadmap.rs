@@ -288,3 +288,140 @@ fn account_register_and_balances() {
         })
         .unwrap();
 }
+
+fn query(path: &std::path::Path, sql: &str) -> Vec<String> {
+    let db = rusqlite::Connection::open(path).unwrap();
+    let mut q = db.prepare(sql).unwrap();
+    q.query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+#[test]
+fn reconcile_state_is_persisted() {
+    let f = start(SessionMode::Persistent, true);
+    seed(&f.engine);
+    let split = f
+        .engine
+        .run(|ctx| {
+            ctx.write(|b| {
+                let g = post(b, "Activos:Banco", "Gastos:Comida", 700)?;
+                let banco = acc(b, "Activos:Banco");
+                let s = b
+                    .transaction(g)?
+                    .splits()
+                    .into_iter()
+                    .find(|s| s.account() == Some(banco))
+                    .unwrap();
+                Ok(s.guid())
+            })
+        })
+        .unwrap();
+
+    f.engine
+        .run(move |ctx| {
+            ctx.write(|b| {
+                let s = b.set_reconcile_state(split, "c".parse()?, None)?;
+                assert_eq!(s.reconcile_state(), ReconcileState::Cleared);
+                assert_eq!(acc(b, "Activos:Banco").cleared_balance(false).num(), -700);
+
+                let d = Date::new(2026, 12, 18)?;
+                let s = b.set_reconcile_state(split, ReconcileState::Reconciled, Some(d))?;
+                assert_eq!(s.date_reconciled(), Some(d));
+                let banco = acc(b, "Activos:Banco");
+                assert_eq!(banco.reconciled_balance(false).num(), -700);
+
+                // Fecha solo con "y"; "v" no se pone a mano; estados inválidos.
+                let e = b
+                    .set_reconcile_state(split, ReconcileState::New, Some(d))
+                    .unwrap_err();
+                assert!(matches!(e, Error::InvalidArgument(_)));
+                let e = b
+                    .set_reconcile_state(split, ReconcileState::Void, None)
+                    .unwrap_err();
+                assert!(matches!(e, Error::InvalidArgument(_)));
+                assert!("x".parse::<ReconcileState>().is_err());
+                let e = b
+                    .set_reconcile_state(b.root_account().guid(), ReconcileState::New, None)
+                    .unwrap_err();
+                assert!(matches!(e, Error::NotFound(_)));
+                Ok(())
+            })
+        })
+        .unwrap();
+    let states = query(
+        &f.path,
+        "select reconcile_state from splits order by reconcile_state",
+    );
+    assert_eq!(states, ["n", "y"]);
+}
+
+#[test]
+fn lots_group_splits() {
+    let f = start(SessionMode::Persistent, true);
+    seed(&f.engine);
+    let (lot, splits) = f
+        .engine
+        .run(|ctx| {
+            ctx.write(|b| {
+                let comida = acc(b, "Gastos:Comida");
+                let lot = b.create_lot(comida, "Lote 1")?;
+                assert_eq!(lot.title(), "Lote 1");
+                assert_eq!(lot.account(), Some(comida));
+                assert!(lot.splits().is_empty() && !lot.is_closed());
+                let mut splits = Vec::new();
+                for (from, to, cents) in [
+                    ("Activos:Banco", "Gastos:Comida", 500),
+                    ("Gastos:Comida", "Activos:Banco", 500),
+                ] {
+                    let g = post(b, from, to, cents)?;
+                    let s = b
+                        .transaction(g)?
+                        .splits()
+                        .into_iter()
+                        .find(|s| s.account() == Some(comida))
+                        .unwrap();
+                    splits.push(s.guid());
+                }
+                Ok((lot.guid(), splits))
+            })
+        })
+        .unwrap();
+
+    f.engine
+        .run(move |ctx| {
+            ctx.write(|b| {
+                let l = b.add_split_to_lot(lot, splits[0])?;
+                assert_eq!(l.balance().num(), 500);
+                assert!(!l.is_closed());
+                // Repetir es inocuo.
+                b.add_split_to_lot(lot, splits[0])?;
+                let l = b.add_split_to_lot(lot, splits[1])?;
+                assert_eq!(l.splits().len(), 2);
+                assert!(l.balance().is_zero() && l.is_closed());
+                assert_eq!(b.split(splits[0])?.lot(), Some(l));
+                assert_eq!(acc(b, "Gastos:Comida").lots(), [l]);
+                assert!(acc(b, "Activos:Banco").lots().is_empty());
+
+                // Un split de otra cuenta no entra al lote.
+                let banco = acc(b, "Activos:Banco");
+                let other = banco.splits()[0].guid();
+                let e = b.add_split_to_lot(lot, other).unwrap_err();
+                assert!(matches!(e, Error::FailedPrecondition(_)));
+                let e = b.add_split_to_lot(other, splits[0]).unwrap_err();
+                assert!(matches!(e, Error::NotFound(_)));
+                Ok(())
+            })
+        })
+        .unwrap();
+    assert_eq!(count(&f.path, "lots"), 1);
+    let lot_guid = lot.to_string();
+    assert_eq!(
+        query(
+            &f.path,
+            "select lot_guid from splits where lot_guid is not null"
+        ),
+        [lot_guid.clone(), lot_guid]
+    );
+}
