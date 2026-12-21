@@ -110,7 +110,36 @@ clientes (Python, Go, TS…) ──gRPC──▶ gnucash-engine-server
    y pagos (`gncOwnerApplyPayment`).
 6. Transacciones programadas (`SchedXaction`) y presupuestos.
 7. Stream de eventos (`qof_event_register_handler` → `WatchEvents`).
-8. Reportes: delegar a `gnucash-cli --report` (dependen de Guile).
+8. ~~Reportes~~: no viables en este diseño (ver abajo).
+
+### Eventos (`WatchEvents`)
+
+Un handler registrado con `qof_event_register_handler` en el hilo del motor
+copia cada evento (`e_type`, GUID y tipo: create, modify, destroy, add y
+remove) a un `tokio::sync::broadcast`. `EventService.WatchEvents` los expone
+como stream gRPC, con un filtro opcional por tipo de entidad. No hay replay:
+un cliente ve solo los eventos posteriores a la apertura del stream. Un
+cliente que se atrasa más de 1024 eventos recibe `DATA_LOSS` y debe releer.
+Los eventos los genera este proceso: los cambios que otra aplicación haga al
+archivo no aparecen.
+
+### Reportes: fuera de alcance
+
+Los reportes de GnuCash son código Scheme que corre sobre Guile y los
+*bindings* SWIG del motor. La libgnucash de este daemon se compila sin Guile
+y con `WITH_GNUCASH=OFF` (solo `libgnucash`, sin GUI ni `gnucash-cli`), así
+que no hay intérprete ni reportes que llamar. Incluir Guile agregaría un
+segundo runtime con estado global, más dependencias en la imagen y un
+contrato atado a HTML. Alternativas:
+
+- **Calcular en el cliente** con las RPC existentes (`ListAccounts`,
+  `GetBalance` a una fecha, `GetAccountRegister`). Cubre balance general,
+  estado de resultados y movimientos por cuenta. Es la opción recomendada.
+- **`gnucash-cli --report run`** de una instalación completa de GnuCash sobre
+  una copia del libro o con el daemon detenido, porque el lock impide abrir el
+  libro mientras el daemon lo tiene.
+- **RPC de agregados en Rust** (p. ej. totales por tipo de cuenta y periodo),
+  si un cálculo en el cliente resulta costoso.
 
 ## Consecuencias
 
