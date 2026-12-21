@@ -31,7 +31,7 @@ impl<'b> Transaction<'b> {
             _b: PhantomData,
         })
     }
-    fn raw(self) -> *mut sys::Transaction {
+    pub(crate) fn raw(self) -> *mut sys::Transaction {
         self.ptr.as_ptr()
     }
 
@@ -153,6 +153,19 @@ impl ReconcileState {
     }
 }
 
+impl std::str::FromStr for ReconcileState {
+    type Err = Error;
+    /// Acepta los caracteres de GnuCash: "n", "c", "y", "f" o "v".
+    fn from_str(s: &str) -> Result<Self> {
+        match s.as_bytes() {
+            [c @ (b'n' | b'c' | b'y' | b'f' | b'v')] => Ok(Self::from_char(*c)),
+            _ => Err(Error::invalid(format!(
+                "invalid reconcile state '{s}': expected n, c, y, f or v"
+            ))),
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Split<'b> {
     ptr: NonNull<sys::Split>,
@@ -168,7 +181,7 @@ impl<'b> Split<'b> {
             _b: PhantomData,
         })
     }
-    fn raw(self) -> *mut sys::Split {
+    pub(crate) fn raw(self) -> *mut sys::Split {
         self.ptr.as_ptr()
     }
     pub fn guid(self) -> Guid {
@@ -697,7 +710,7 @@ impl<'s> Book<'s, Writable> {
     }
 
     /// Error pendiente del backend (y lo limpia), p. ej. un commit SQL fallido.
-    fn take_backend_error(&self, context: &str) -> Result<()> {
+    pub(crate) fn take_backend_error(&self, context: &str) -> Result<()> {
         // SAFETY: libro vivo; el backend puede ser nulo (libro sin sesión).
         let code = unsafe {
             let be = sys::qof_book_get_backend(self.raw());

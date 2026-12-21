@@ -165,6 +165,29 @@ impl Summary for pb::DeleteTransactionResponse {
     }
 }
 
+impl Summary for pb::Split {
+    fn summary(&self) -> String {
+        format!("split={} state={}", self.guid, self.reconcile_state)
+    }
+}
+
+impl Summary for pb::Lot {
+    fn summary(&self) -> String {
+        format!(
+            "lot={} splits={} closed={}",
+            self.guid,
+            self.split_guids.len(),
+            self.is_closed
+        )
+    }
+}
+
+impl Summary for pb::ListLotsResponse {
+    fn summary(&self) -> String {
+        format!("lots={}", self.lots.len())
+    }
+}
+
 impl Summary for pb::Price {
     fn summary(&self) -> String {
         format!("guid={}", self.guid)
@@ -385,6 +408,29 @@ impl pb::transaction_service_server::TransactionService for Services {
         })
         .await
     }
+
+    #[instrument(name = "SetReconcileState", skip_all, fields(
+        split = %req.get_ref().split_guid,
+        state = %req.get_ref().reconcile_state,
+        date = %show_date(&req.get_ref().date_reconciled),
+    ))]
+    async fn set_reconcile_state(
+        &self,
+        req: Request<pb::SetReconcileStateRequest>,
+    ) -> Rpc<pb::Split> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.write(|book| {
+                let split = req.split_guid.parse().map_err(at("split_guid"))?;
+                let state = req.reconcile_state.parse().map_err(at("reconcile_state"))?;
+                let date = convert::opt_date(req.date_reconciled, "date_reconciled")?;
+                Ok(convert::pb_split(
+                    book.set_reconcile_state(split, state, date)?,
+                ))
+            })
+        })
+        .await
+    }
 }
 
 #[tonic::async_trait]
@@ -410,6 +456,53 @@ impl pb::price_service_server::PriceService for Services {
                     price_type: req.r#type.parse::<gnucash::PriceType>()?,
                 })?;
                 Ok(convert::pb_price(price))
+            })
+        })
+        .await
+    }
+}
+
+#[tonic::async_trait]
+impl pb::lot_service_server::LotService for Services {
+    #[instrument(name = "ListLots", skip_all, fields(account = %show_ref(&req.get_ref().account)))]
+    async fn list_lots(&self, req: Request<pb::ListLotsRequest>) -> Rpc<pb::ListLotsResponse> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.read(|book| {
+                let account = find_account(book, req.account, "account")?;
+                let lots = account.lots().into_iter().map(convert::pb_lot).collect();
+                Ok(pb::ListLotsResponse { lots })
+            })
+        })
+        .await
+    }
+
+    #[instrument(name = "CreateLot", skip_all, fields(
+        account = %show_ref(&req.get_ref().account),
+        title = %req.get_ref().title,
+    ))]
+    async fn create_lot(&self, req: Request<pb::CreateLotRequest>) -> Rpc<pb::Lot> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.write(|book| {
+                let account = find_account(book, req.account, "account")?;
+                Ok(convert::pb_lot(book.create_lot(account, &req.title)?))
+            })
+        })
+        .await
+    }
+
+    #[instrument(name = "AddSplitToLot", skip_all, fields(
+        lot = %req.get_ref().lot_guid,
+        split = %req.get_ref().split_guid,
+    ))]
+    async fn add_split_to_lot(&self, req: Request<pb::AddSplitToLotRequest>) -> Rpc<pb::Lot> {
+        let req = inner(req);
+        self.call(move |ctx| {
+            ctx.write(|book| {
+                let lot = req.lot_guid.parse().map_err(at("lot_guid"))?;
+                let split = req.split_guid.parse().map_err(at("split_guid"))?;
+                Ok(convert::pb_lot(book.add_split_to_lot(lot, split)?))
             })
         })
         .await

@@ -1,7 +1,7 @@
 //! Conversión entre mensajes protobuf y tipos del dominio.
 use gnucash::{
-    Account, AccountRef, AccountType, Book, Date, Error, Mode, Numeric, PriceInfo, Result,
-    Transaction,
+    Account, AccountRef, AccountType, Book, Date, Error, Lot, Mode, Numeric, PriceInfo, Result,
+    Split, Transaction,
 };
 
 use crate::error::at;
@@ -207,22 +207,38 @@ pub fn pb_transaction(t: Transaction<'_>) -> pb::Transaction {
         num: t.num(),
         description: t.description(),
         notes: t.notes(),
-        splits: t
+        splits: t.splits().into_iter().map(pb_split).collect(),
+    }
+}
+
+pub fn pb_split(s: Split<'_>) -> pb::Split {
+    let acc = s.account();
+    pb::Split {
+        guid: s.guid().to_string(),
+        account_guid: acc.map(|a| a.guid().to_string()).unwrap_or_default(),
+        account_full_name: acc.map(|a| a.full_name()).unwrap_or_default(),
+        value: Some(pb_numeric(s.value())),
+        amount: Some(pb_numeric(s.amount())),
+        memo: s.memo(),
+        action: s.action(),
+        reconcile_state: s.reconcile_state().as_char().to_string(),
+    }
+}
+
+pub fn pb_lot(l: Lot<'_>) -> pb::Lot {
+    pb::Lot {
+        guid: l.guid().to_string(),
+        account_guid: l
+            .account()
+            .map(|a| a.guid().to_string())
+            .unwrap_or_default(),
+        title: l.title(),
+        balance: Some(pb_numeric(l.balance())),
+        is_closed: l.is_closed(),
+        split_guids: l
             .splits()
             .into_iter()
-            .map(|s| {
-                let acc = s.account();
-                pb::Split {
-                    guid: s.guid().to_string(),
-                    account_guid: acc.map(|a| a.guid().to_string()).unwrap_or_default(),
-                    account_full_name: acc.map(|a| a.full_name()).unwrap_or_default(),
-                    value: Some(pb_numeric(s.value())),
-                    amount: Some(pb_numeric(s.amount())),
-                    memo: s.memo(),
-                    action: s.action(),
-                    reconcile_state: s.reconcile_state().as_char().to_string(),
-                }
-            })
+            .map(|s| s.guid().to_string())
             .collect(),
     }
 }
