@@ -12,9 +12,11 @@ cd "$(dirname "$0")/.."
 # nixos/nix 2.36.1 (lista multi-arquitectura, 2026-12-13)
 NIX_IMAGE="nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90"
 
+# sandbox-fallback = false: si el sandbox de Nix no puede crearse, el build
+# falla en vez de correr sin aislamiento (sin él un build vería la red).
 # flake-registry vacío: cualquier referencia no fijada (p. ej. `nixpkgs#…`)
 # falla en vez de resolverse a una versión que cambia con el tiempo.
-NIX_CONFIG_LINES=$'experimental-features = nix-command flakes\nsandbox = true\nmax-jobs = auto\nflake-registry = '
+NIX_CONFIG_LINES=$'experimental-features = nix-command flakes\nsandbox = true\nmax-jobs = auto\nflake-registry = \nsandbox-fallback = false'
 
 entry='exec nix "$@"'
 if [[ "${1:-}" == "--sh" ]]; then
@@ -24,7 +26,13 @@ fi
 
 tty=()
 [[ -t 0 && -t 1 ]] && tty=(-it)
+# El sandbox de Nix usa namespaces de usuario/montaje/red: el perfil seccomp
+# por defecto de Docker los bloquea, crear montajes requiere CAP_SYS_ADMIN, y
+# montar un /proc nuevo exige que el del contenedor no tenga rutas enmascaradas.
+# Es menos que --privileged: sin acceso a los dispositivos del host.
 exec docker run --rm "${tty[@]}" ${DOCKER_ARGS:-} \
+  --cap-add SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+  --security-opt systempaths=unconfined \
   -v "$PWD":/work -w /work \
   -v gnucash-api-nix:/nix \
   -v gnucash-api-nix-cargo:/root/.cargo \

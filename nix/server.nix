@@ -46,6 +46,12 @@ rustPlatform.buildRustPackage {
     RUSTFLAGS = "-C link-arg=-Wl,-rpath,${libgnucash}/lib:${libgnucash}/lib/gnucash";
   };
 
+  # Las ubicaciones de panic (file!()) incrustan la ruta del directorio de
+  # build, que Nix aleatoriza: se normaliza para que el binario sea idéntico.
+  preConfigure = ''
+    export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$NIX_BUILD_TOP=/build"
+  '';
+
   # Tests de integración: el motor es global por proceso, nextest aísla cada test.
   useNextest = true;
   cargoTestFlags = [ "--workspace" ];

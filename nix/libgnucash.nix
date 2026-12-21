@@ -49,6 +49,12 @@ stdenv.mkDerivation (finalAttrs: {
     NIX_CFLAGS_COMPILE = "-Wno-error";
   };
 
+  # __FILE__ (macros de log, asserts) incrusta la ruta del directorio de build,
+  # que Nix aleatoriza en cada build: se normaliza para que el binario no cambie.
+  preConfigure = ''
+    export NIX_CFLAGS_COMPILE+=" -ffile-prefix-map=$NIX_BUILD_TOP=/build"
+  '';
+
   # Los tests de GnuCash dependen de zonas horarias del sistema (ver el
   # paquete gnucash de nixpkgs); los nuestros corren en nix/server.nix.
   doCheck = false;

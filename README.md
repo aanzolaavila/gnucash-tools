@@ -49,6 +49,8 @@ El store de Nix persiste en el volumen Docker `gnucash-api-nix`.
 ```bash
 scripts/load-image.sh                          # construye la imagen y la carga en Docker
 scripts/nix-docker.sh flake check              # build + tests en el sandbox de Nix
+# Reproducibilidad: recompila y compara bit a bit con lo ya construido.
+scripts/nix-docker.sh build .#libgnucash .#gnucash-engine-server .#docker-image --rebuild --no-link
 ```
 
 ## Desarrollo
