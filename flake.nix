@@ -50,15 +50,16 @@
             rustToolchain = rust;
           };
           image = pkgs.callPackage ./nix/image.nix { inherit libgnucash server; };
+          gncctl = pkgs.callPackage ./nix/gncctl.nix { };
         in
-        { inherit rust rustPlatform libgnucash server image; };
+        { inherit rust rustPlatform libgnucash server image gncctl; };
     in
     {
       packages = forAllSystems (
         pkgs:
         let b = build pkgs; in
         {
-          inherit (b) libgnucash;
+          inherit (b) libgnucash gncctl;
           gnucash-engine-server = b.server;
           docker-image = b.image;
           default = b.server;
@@ -66,7 +67,9 @@
       );
 
       # `nix flake check`: compila y corre los tests (nextest) en el sandbox.
-      checks = forAllSystems (pkgs: { server = (build pkgs).server; });
+      checks = forAllSystems (pkgs: {
+        inherit (build pkgs) server gncctl;
+      });
 
       devShells = forAllSystems (
         pkgs:
@@ -76,7 +79,15 @@
         in
         {
           default = pkgs.mkShell (common // {
-            packages = common.packages ++ [ b.rust pkgs.cargo-nextest pkgs.cargo-geiger ];
+            packages = common.packages ++ [
+              b.rust
+              pkgs.cargo-nextest
+              pkgs.cargo-geiger
+              # Cliente Go (clients/go)
+              pkgs.go
+              pkgs.protoc-gen-go
+              pkgs.protoc-gen-go-grpc
+            ];
           });
           # AddressSanitizer sobre la frontera FFI (ver scripts/asan.sh).
           asan = pkgs.mkShell (common // {

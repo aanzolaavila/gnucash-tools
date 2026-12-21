@@ -36,6 +36,7 @@ exec docker run --rm "${tty[@]}" ${DOCKER_ARGS:-} \
   -v "$PWD":/work -w /work \
   -v gnucash-api-nix:/nix \
   -v gnucash-api-nix-cargo:/root/.cargo \
+  -v gnucash-api-nix-go:/root/go \
   -e NIX_CONFIG="$NIX_CONFIG_LINES" \
   "$NIX_IMAGE" \
   sh -c "git config --global --add safe.directory /work && $entry" nix "$@"
