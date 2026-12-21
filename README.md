@@ -59,6 +59,7 @@ scripts/nix-docker.sh build .#libgnucash .#gnucash-engine-server .#docker-image 
 scripts/dev.sh cargo nextest run --workspace   # tests de integración (un proceso por test)
 scripts/dev.sh cargo test --doc -p gnucash     # lo que el compilador debe rechazar
 scripts/dev.sh cargo clippy --workspace --all-targets
+scripts/asan.sh                                # tests del wrapper con AddressSanitizer
 ```
 
 El motor de GnuCash es global por proceso: usa `cargo nextest`, no

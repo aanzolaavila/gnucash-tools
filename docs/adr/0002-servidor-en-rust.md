@@ -59,7 +59,14 @@ Reescribir el daemon en Rust como un workspace de Cargo con tres crates:
   `cargo nextest`, que corre cada test en su propio proceso. Esto encaja con
   el estado global de GnuCash.
 - ASan (nightly, `-Zsanitizer=address`) sobre los tests del wrapper. Miri no
-  sirve porque no ejecuta FFI.
+  sirve porque no ejecuta FFI. Se corre con `scripts/asan.sh`:
+  - el runtime intercepta `malloc`/`free` de todo el proceso, así que cubre la
+    memoria de GnuCash y glib que maneja el wrapper;
+  - `detect_leaks=0`, porque el motor no libera su estado global al salir;
+  - un canario (un use-after-free deliberado) tiene que detectarse antes de los
+    tests, y se comprueba que los binarios de test llevan `__asan_init`;
+  - `std` queda sin instrumentar, porque `-Zbuild-std` choca con
+    `panic = "abort"`.
 - `cargo geiger` para comprobar que el `unsafe` no sale de `gnucash` y
   `gnucash-sys`.
 - Paridad: `examples/python/smoke_test.py` debe dar los mismos resultados
