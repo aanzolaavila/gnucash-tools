@@ -178,6 +178,8 @@ service TransactionService {
   rpc BatchCreateTransactions(BatchCreateTransactionsRequest) returns (BatchCreateTransactionsResponse);
   rpc GetTransaction(GetTransactionRequest) returns (Transaction);
   rpc DeleteTransaction(DeleteTransactionRequest) returns (DeleteTransactionResponse);
+  // Cambia el estado de conciliación de un split (como el registro de GnuCash).
+  rpc SetReconcileState(SetReconcileStateRequest) returns (Split);
 }
 
 message Split {
@@ -247,6 +249,14 @@ message DeleteTransactionRequest {
 
 message DeleteTransactionResponse {}
 
+message SetReconcileStateRequest {
+  string split_guid = 1;
+  // "n" | "c" | "y" | "f". "v" se rechaza: se pone anulando la transacción.
+  string reconcile_state = 2;
+  // Solo con "y": fecha de conciliación. Vacía = ahora.
+  Date date_reconciled = 3;
+}
+
 // ---------------------------------------------------------------- precios
 
 service PriceService {
@@ -269,4 +279,41 @@ message AddPriceRequest {
   Date date = 3;
   Numeric value = 4;
   string type = 5;  // "last" (default), "bid", "ask", "nav", "transaction"
+}
+
+// ---------------------------------------------------------------- lotes
+
+// Lotes: agrupan splits de una cuenta (p. ej. compras y ventas de una acción).
+service LotService {
+  rpc ListLots(ListLotsRequest) returns (ListLotsResponse);
+  rpc CreateLot(CreateLotRequest) returns (Lot);
+  // Asigna un split (de la misma cuenta) a un lote; lo saca del anterior.
+  rpc AddSplitToLot(AddSplitToLotRequest) returns (Lot);
+}
+
+message Lot {
+  string guid = 1;
+  string account_guid = 2;
+  string title = 3;
+  Numeric balance = 4;  // suma de las cantidades, en el commodity de la cuenta
+  bool is_closed = 5;   // tiene splits y balance cero
+  repeated string split_guids = 6;
+}
+
+message ListLotsRequest {
+  AccountRef account = 1;
+}
+
+message ListLotsResponse {
+  repeated Lot lots = 1;
+}
+
+message CreateLotRequest {
+  AccountRef account = 1;
+  string title = 2;
+}
+
+message AddSplitToLotRequest {
+  string lot_guid = 1;
+  string split_guid = 2;
 }

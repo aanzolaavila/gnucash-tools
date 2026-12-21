@@ -386,6 +386,7 @@ const (
 	TransactionService_BatchCreateTransactions_FullMethodName = "/gnucash.v1.TransactionService/BatchCreateTransactions"
 	TransactionService_GetTransaction_FullMethodName          = "/gnucash.v1.TransactionService/GetTransaction"
 	TransactionService_DeleteTransaction_FullMethodName       = "/gnucash.v1.TransactionService/DeleteTransaction"
+	TransactionService_SetReconcileState_FullMethodName       = "/gnucash.v1.TransactionService/SetReconcileState"
 )
 
 // TransactionServiceClient is the client API for TransactionService service.
@@ -398,6 +399,8 @@ type TransactionServiceClient interface {
 	BatchCreateTransactions(ctx context.Context, in *BatchCreateTransactionsRequest, opts ...grpc.CallOption) (*BatchCreateTransactionsResponse, error)
 	GetTransaction(ctx context.Context, in *GetTransactionRequest, opts ...grpc.CallOption) (*Transaction, error)
 	DeleteTransaction(ctx context.Context, in *DeleteTransactionRequest, opts ...grpc.CallOption) (*DeleteTransactionResponse, error)
+	// Cambia el estado de conciliación de un split (como el registro de GnuCash).
+	SetReconcileState(ctx context.Context, in *SetReconcileStateRequest, opts ...grpc.CallOption) (*Split, error)
 }
 
 type transactionServiceClient struct {
@@ -448,6 +451,16 @@ func (c *transactionServiceClient) DeleteTransaction(ctx context.Context, in *De
 	return out, nil
 }
 
+func (c *transactionServiceClient) SetReconcileState(ctx context.Context, in *SetReconcileStateRequest, opts ...grpc.CallOption) (*Split, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Split)
+	err := c.cc.Invoke(ctx, TransactionService_SetReconcileState_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TransactionServiceServer is the server API for TransactionService service.
 // All implementations must embed UnimplementedTransactionServiceServer
 // for forward compatibility.
@@ -458,6 +471,8 @@ type TransactionServiceServer interface {
 	BatchCreateTransactions(context.Context, *BatchCreateTransactionsRequest) (*BatchCreateTransactionsResponse, error)
 	GetTransaction(context.Context, *GetTransactionRequest) (*Transaction, error)
 	DeleteTransaction(context.Context, *DeleteTransactionRequest) (*DeleteTransactionResponse, error)
+	// Cambia el estado de conciliación de un split (como el registro de GnuCash).
+	SetReconcileState(context.Context, *SetReconcileStateRequest) (*Split, error)
 	mustEmbedUnimplementedTransactionServiceServer()
 }
 
@@ -479,6 +494,9 @@ func (UnimplementedTransactionServiceServer) GetTransaction(context.Context, *Ge
 }
 func (UnimplementedTransactionServiceServer) DeleteTransaction(context.Context, *DeleteTransactionRequest) (*DeleteTransactionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteTransaction not implemented")
+}
+func (UnimplementedTransactionServiceServer) SetReconcileState(context.Context, *SetReconcileStateRequest) (*Split, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetReconcileState not implemented")
 }
 func (UnimplementedTransactionServiceServer) mustEmbedUnimplementedTransactionServiceServer() {}
 func (UnimplementedTransactionServiceServer) testEmbeddedByValue()                            {}
@@ -573,6 +591,24 @@ func _TransactionService_DeleteTransaction_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TransactionService_SetReconcileState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetReconcileStateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).SetReconcileState(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_SetReconcileState_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).SetReconcileState(ctx, req.(*SetReconcileStateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TransactionService_ServiceDesc is the grpc.ServiceDesc for TransactionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -595,6 +631,10 @@ var TransactionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteTransaction",
 			Handler:    _TransactionService_DeleteTransaction_Handler,
+		},
+		{
+			MethodName: "SetReconcileState",
+			Handler:    _TransactionService_SetReconcileState_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -697,6 +737,190 @@ var PriceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AddPrice",
 			Handler:    _PriceService_AddPrice_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "gnucash/v1/gnucash.proto",
+}
+
+const (
+	LotService_ListLots_FullMethodName      = "/gnucash.v1.LotService/ListLots"
+	LotService_CreateLot_FullMethodName     = "/gnucash.v1.LotService/CreateLot"
+	LotService_AddSplitToLot_FullMethodName = "/gnucash.v1.LotService/AddSplitToLot"
+)
+
+// LotServiceClient is the client API for LotService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Lotes: agrupan splits de una cuenta (p. ej. compras y ventas de una acción).
+type LotServiceClient interface {
+	ListLots(ctx context.Context, in *ListLotsRequest, opts ...grpc.CallOption) (*ListLotsResponse, error)
+	CreateLot(ctx context.Context, in *CreateLotRequest, opts ...grpc.CallOption) (*Lot, error)
+	// Asigna un split (de la misma cuenta) a un lote; lo saca del anterior.
+	AddSplitToLot(ctx context.Context, in *AddSplitToLotRequest, opts ...grpc.CallOption) (*Lot, error)
+}
+
+type lotServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewLotServiceClient(cc grpc.ClientConnInterface) LotServiceClient {
+	return &lotServiceClient{cc}
+}
+
+func (c *lotServiceClient) ListLots(ctx context.Context, in *ListLotsRequest, opts ...grpc.CallOption) (*ListLotsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListLotsResponse)
+	err := c.cc.Invoke(ctx, LotService_ListLots_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *lotServiceClient) CreateLot(ctx context.Context, in *CreateLotRequest, opts ...grpc.CallOption) (*Lot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Lot)
+	err := c.cc.Invoke(ctx, LotService_CreateLot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *lotServiceClient) AddSplitToLot(ctx context.Context, in *AddSplitToLotRequest, opts ...grpc.CallOption) (*Lot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Lot)
+	err := c.cc.Invoke(ctx, LotService_AddSplitToLot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// LotServiceServer is the server API for LotService service.
+// All implementations must embed UnimplementedLotServiceServer
+// for forward compatibility.
+//
+// Lotes: agrupan splits de una cuenta (p. ej. compras y ventas de una acción).
+type LotServiceServer interface {
+	ListLots(context.Context, *ListLotsRequest) (*ListLotsResponse, error)
+	CreateLot(context.Context, *CreateLotRequest) (*Lot, error)
+	// Asigna un split (de la misma cuenta) a un lote; lo saca del anterior.
+	AddSplitToLot(context.Context, *AddSplitToLotRequest) (*Lot, error)
+	mustEmbedUnimplementedLotServiceServer()
+}
+
+// UnimplementedLotServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedLotServiceServer struct{}
+
+func (UnimplementedLotServiceServer) ListLots(context.Context, *ListLotsRequest) (*ListLotsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListLots not implemented")
+}
+func (UnimplementedLotServiceServer) CreateLot(context.Context, *CreateLotRequest) (*Lot, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateLot not implemented")
+}
+func (UnimplementedLotServiceServer) AddSplitToLot(context.Context, *AddSplitToLotRequest) (*Lot, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddSplitToLot not implemented")
+}
+func (UnimplementedLotServiceServer) mustEmbedUnimplementedLotServiceServer() {}
+func (UnimplementedLotServiceServer) testEmbeddedByValue()                    {}
+
+// UnsafeLotServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to LotServiceServer will
+// result in compilation errors.
+type UnsafeLotServiceServer interface {
+	mustEmbedUnimplementedLotServiceServer()
+}
+
+func RegisterLotServiceServer(s grpc.ServiceRegistrar, srv LotServiceServer) {
+	// If the following call panics, it indicates UnimplementedLotServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&LotService_ServiceDesc, srv)
+}
+
+func _LotService_ListLots_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListLotsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LotServiceServer).ListLots(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LotService_ListLots_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LotServiceServer).ListLots(ctx, req.(*ListLotsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LotService_CreateLot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateLotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LotServiceServer).CreateLot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LotService_CreateLot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LotServiceServer).CreateLot(ctx, req.(*CreateLotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LotService_AddSplitToLot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddSplitToLotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LotServiceServer).AddSplitToLot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LotService_AddSplitToLot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LotServiceServer).AddSplitToLot(ctx, req.(*AddSplitToLotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// LotService_ServiceDesc is the grpc.ServiceDesc for LotService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var LotService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "gnucash.v1.LotService",
+	HandlerType: (*LotServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListLots",
+			Handler:    _LotService_ListLots_Handler,
+		},
+		{
+			MethodName: "CreateLot",
+			Handler:    _LotService_CreateLot_Handler,
+		},
+		{
+			MethodName: "AddSplitToLot",
+			Handler:    _LotService_AddSplitToLot_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

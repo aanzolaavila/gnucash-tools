@@ -157,8 +157,8 @@ impl Book<'_, Writable> {
         }
         let when = match (state, date) {
             (ReconcileState::Reconciled, Some(d)) => Some(d.to_time64_neutral()),
-            // SAFETY: lee el reloj.
             (ReconcileState::Reconciled, None) => {
+                // SAFETY: solo lee el reloj; acepta un puntero nulo.
                 Some(unsafe { sys::gnc_time(std::ptr::null_mut()) })
             }
             _ => None,
