@@ -17,12 +17,14 @@ Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 ```bash
 make build    # construye la imagen con Nix y la carga en Docker
 make run      # servidor en :50051 con el libro en ./data/book.gnucash
-make test     # tests de integración y doctests
-make lint     # rustfmt y clippy
+make test     # tests de integración, doctests y tests del cliente Go
+make lint     # rustfmt, clippy, gofmt y go vet
 make asan     # AddressSanitizer sobre la frontera FFI
 make geiger   # unsafe solo en gnucash / gnucash-sys
 make repro    # recompila y compara bit a bit
 make shell    # shell de desarrollo de Nix
+make gncctl   # CLI Go para esta máquina en target/gncctl
+make gen      # regenera los stubs Go desde proto/
 ```
 
 `make run DATA=/otra/carpeta PORT=50052` cambia la carpeta del libro y el puerto.
@@ -37,6 +39,7 @@ crates/gnucash/         wrapper seguro: todo el unsafe escrito a mano vive aquí
 crates/gnucash-server/  servidor gRPC (tonic), #![forbid(unsafe_code)]
 flake.nix, flake.lock   build reproducible: versiones exactas de todo (ver abajo)
 nix/                    derivaciones: libgnucash 5.14, servidor, imagen OCI, shells
+clients/go/             cliente Go y CLI gncctl
 scripts/                ejecutar Nix dentro de Docker (no hace falta Nix en el host)
 examples/python/        cliente de ejemplo / prueba de humo
 docs/adr/               decisiones de arquitectura
@@ -116,11 +119,43 @@ operaciones inválidas: transacción descuadrada, cuenta placeholder, precisión
 menor a la del commodity, cuenta duplicada, tipo de padre incompatible y fecha
 inválida.
 
+## CLI: gncctl
+
+`clients/go` es un cliente Go con una CLI que refleja el contrato: un
+subcomando por servicio y uno por RPC. Los stubs generados están en
+`clients/go/gen`, versionados; para regenerarlos, `make gen`.
+
+```bash
+make gncctl
+export GNCCTL_SERVER=localhost:50051         # o --server
+
+target/gncctl book info
+target/gncctl account create Activos --type asset --commodity USD --placeholder
+target/gncctl account create Banco --type bank --commodity USD --parent Activos
+target/gncctl account create Comida --type expense --commodity USD
+target/gncctl account list
+target/gncctl account get Activos:Banco      # nombre completo o GUID
+target/gncctl tx create --date 2026-12-15 --currency USD --description Almuerzo \
+  --split Comida=12.34,memo=menú --split Activos:Banco=-12.34
+target/gncctl tx get GUID
+target/gncctl tx delete GUID
+target/gncctl price add AAPL --namespace NASDAQ --currency USD --value 190.25
+```
+
+- Los números son exactos: `12.34` o `1234/100`, nunca float.
+- Un split tiene la forma `CUENTA=VALOR[,amount=X][,memo=Y][,action=Z]`;
+  `amount` va en el commodity de la cuenta.
+- `-o json` imprime la respuesta protobuf como JSON estable.
+- Los errores salen como `error: <código gRPC>: <mensaje del motor>`, con
+  código de salida 1.
+
+El binario también se construye con Nix (`.#gncctl`, estático y
+reproducible).
+
 ## Generar clientes en otros lenguajes
 
 ```bash
-# Go
-protoc -I proto --go_out=. --go-grpc_out=. proto/gnucash/v1/gnucash.proto
+# Go: ver clients/go y scripts/gen-go.sh
 # TypeScript (ts-proto)
 protoc -I proto --plugin=protoc-gen-ts_proto=./node_modules/.bin/protoc-gen-ts_proto \
   --ts_proto_out=gen proto/gnucash/v1/gnucash.proto

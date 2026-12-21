@@ -1,8 +1,10 @@
 IMAGE := gnucash-engine-server:0.1.0-gnucash-5.14
 DATA  := $(CURDIR)/data
 PORT  := 50051
+GOOS   := $(shell uname -s | tr A-Z a-z)
+GOARCH := $(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 
-.PHONY: help build run test lint asan geiger repro shell
+.PHONY: help build run test lint asan geiger repro shell gncctl gen
 
 help:            ## Muestra esta ayuda
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -15,13 +17,15 @@ run:             ## Corre el servidor con el libro en ./data/book.gnucash
 	docker run --rm -p $(PORT):50051 -v $(DATA):/data $(IMAGE) \
 	  --listen 0.0.0.0:50051 --book sqlite3:///data/book.gnucash --create-if-missing
 
-test:            ## Tests de integración y doctests
+test:            ## Tests de integración, doctests y tests del cliente Go
 	scripts/dev.sh cargo nextest run --workspace
 	scripts/dev.sh cargo test --doc -p gnucash
+	scripts/dev.sh sh -c 'cd clients/go && go test ./...'
 
-lint:            ## Formato y clippy
+lint:            ## Formato, clippy, gofmt y go vet
 	scripts/dev.sh cargo fmt --all --check
 	scripts/dev.sh cargo clippy --workspace --all-targets -- -D warnings
+	scripts/dev.sh sh -c 'cd clients/go && test -z "$$(gofmt -l .)" && go vet ./...'
 
 asan:            ## Tests del wrapper con AddressSanitizer
 	scripts/asan.sh
@@ -30,7 +34,13 @@ geiger:          ## Verifica que el unsafe está solo en gnucash / gnucash-sys
 	scripts/geiger.sh
 
 repro:           ## Recompila y compara bit a bit (reproducibilidad)
-	scripts/nix-docker.sh build .#libgnucash .#gnucash-engine-server .#docker-image --rebuild --no-link
+	scripts/nix-docker.sh build .#libgnucash .#gnucash-engine-server .#docker-image .#gncctl --rebuild --no-link
 
 shell:           ## Shell de desarrollo de Nix
 	scripts/dev.sh bash
+
+gncctl:          ## Compila la CLI Go para esta máquina en target/gncctl
+	scripts/dev.sh sh -c 'cd clients/go && CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -o /work/target/gncctl ./cmd/gncctl'
+
+gen:             ## Regenera los stubs Go desde proto/
+	scripts/gen-go.sh
