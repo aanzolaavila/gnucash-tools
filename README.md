@@ -12,6 +12,22 @@ Diseño y decisiones:
 
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
+## Uso rápido
+
+```bash
+make build    # construye la imagen con Nix y la carga en Docker
+make run      # servidor en :50051 con el libro en ./data/book.gnucash
+make test     # tests de integración y doctests
+make lint     # rustfmt y clippy
+make asan     # AddressSanitizer sobre la frontera FFI
+make geiger   # unsafe solo en gnucash / gnucash-sys
+make repro    # recompila y compara bit a bit
+make shell    # shell de desarrollo de Nix
+```
+
+`make run DATA=/otra/carpeta PORT=50052` cambia la carpeta del libro y el puerto.
+Los targets llaman a los scripts de `scripts/`, descritos abajo.
+
 ## Estructura
 
 ```
