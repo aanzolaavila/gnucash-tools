@@ -9,6 +9,7 @@ fn main() {
         PathBuf::from(env::var("GNUCASH_PREFIX").unwrap_or_else(|_| "/opt/gnucash".into()));
     println!("cargo:rerun-if-env-changed=GNUCASH_PREFIX");
     println!("cargo:rerun-if-changed=wrapper.h");
+    println!("cargo:rerun-if-changed=shim");
 
     // gobject: GValue, para leer y escribir slots KVP. Incluye a glib-2.0.
     let glib = pkg_config::Config::new()
@@ -32,6 +33,8 @@ fn main() {
     let mut builder = bindgen::Builder::default()
         .header("wrapper.h")
         .clang_arg(format!("-I{}", prefix.join("include/gnucash").display()))
+        // Headers que libgnucash no instala (gnc-lot.h); ver shim/.
+        .clang_arg(format!("-I{}/shim", env!("CARGO_MANIFEST_DIR")))
         .clang_args(
             glib.include_paths
                 .iter()
@@ -48,6 +51,10 @@ fn main() {
         .allowlist_type(
             "(Qof|Gnc|GNC|gnc_).*|Account|Transaction|Split|SessionOpenMode|PriceSource",
         )
+        // Negocios (gncCustomer.h, gncInvoice.h, …): ya cubiertos por los
+        // patrones `gnc.*`/`Gnc.*`; los `*Lookup` son `static inline` y no se
+        // exportan, el wrapper busca por colección.
+        .allowlist_type("GncOwnerType|GncInvoiceType|GncEntryPaymentType|GncDiscountHow")
         .allowlist_var("(GNC|GUID|QOF|ERR|SESSION|ACCT|PRICE|PERIOD|WEEKEND)_.*")
         // Solo enums que van de Rust hacia C. Los que C devuelve (tipo de cuenta,
         // errores del backend) quedan como constantes: un valor fuera del enum

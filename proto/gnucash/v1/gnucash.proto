@@ -496,3 +496,149 @@ message BudgetAmount {
   Numeric amount = 8;  // vacío si no está fijado
   Numeric actual = 9;  // valor real del periodo (con subcuentas)
 }
+
+// ---------------------------------------------------------------- negocios
+
+// Clientes, proveedores, facturas y pagos con la lógica de negocio de
+// GnuCash. Las facturas de un cliente son "Invoice"; las de un proveedor,
+// "Bill": el tipo lo decide el dueño.
+service BusinessService {
+  rpc CreateCustomer(CreatePartyRequest) returns (Party);
+  rpc ListCustomers(ListPartiesRequest) returns (ListPartiesResponse);
+  rpc GetCustomer(GetPartyRequest) returns (Party);
+  rpc CreateVendor(CreatePartyRequest) returns (Party);
+  rpc ListVendors(ListPartiesRequest) returns (ListPartiesResponse);
+  rpc GetVendor(GetPartyRequest) returns (Party);
+
+  // Factura vacía y sin publicar.
+  rpc CreateInvoice(CreateInvoiceRequest) returns (Invoice);
+  rpc AddInvoiceEntry(AddInvoiceEntryRequest) returns (Invoice);
+  // gncInvoicePostToAccount: transacción y lote en A/R (cliente) o A/P (proveedor).
+  rpc PostInvoice(PostInvoiceRequest) returns (Invoice);
+  rpc GetInvoice(GetInvoiceRequest) returns (Invoice);
+  rpc ListInvoices(ListInvoicesRequest) returns (ListInvoicesResponse);
+
+  // gncOwnerApplyPaymentSecs: crea la transacción de pago y la asigna a los
+  // documentos abiertos más antiguos del dueño.
+  rpc ApplyPayment(ApplyPaymentRequest) returns (PaymentResult);
+}
+
+// Cliente o proveedor.
+message Party {
+  string guid = 1;
+  string id = 2;  // visible, p. ej. "000001"
+  string name = 3;
+  string currency = 4;  // ISO 4217
+  string notes = 5;
+  string email = 6;
+  bool active = 7;
+  // Saldo abierto: lo que nos debe (cliente) o lo que debemos (proveedor).
+  Numeric balance = 8;
+}
+
+message CreatePartyRequest {
+  string id = 1;  // vacío = siguiente número del libro
+  string name = 2;
+  string currency = 3;  // ISO 4217
+  string notes = 4;
+  string email = 5;
+}
+
+message ListPartiesRequest {
+  bool include_inactive = 1;
+}
+
+message ListPartiesResponse {
+  repeated Party parties = 1;
+}
+
+message GetPartyRequest {
+  string guid = 1;
+}
+
+message InvoiceEntry {
+  string guid = 1;
+  Date date = 2;
+  string description = 3;
+  string action = 4;
+  Numeric quantity = 5;
+  Numeric price = 6;
+  string account_guid = 7;
+  string account_full_name = 8;
+  Numeric value = 9;  // quantity × price, redondeado como en el documento
+}
+
+message Invoice {
+  string guid = 1;
+  string id = 2;
+  string type = 3;  // "Invoice" | "Bill" | …
+  string owner_guid = 4;
+  string owner_name = 5;
+  bool owner_is_customer = 6;
+  string currency = 7;
+  Date date_opened = 8;
+  string notes = 9;
+  repeated InvoiceEntry entries = 10;
+  Numeric total = 11;
+  bool posted = 12;
+  Date date_posted = 13;
+  Date date_due = 14;
+  string posted_account_guid = 15;
+  string posted_transaction_guid = 16;
+  Numeric balance_due = 17;  // solo si está publicada
+  bool paid = 18;
+}
+
+message CreateInvoiceRequest {
+  string id = 1;  // vacío = siguiente número del libro
+  string owner_guid = 2;  // GUID de un cliente o un proveedor
+  string currency = 3;  // vacío = la del dueño (debe coincidir)
+  Date date_opened = 4;
+  string notes = 5;
+}
+
+message AddInvoiceEntryRequest {
+  string invoice_guid = 1;
+  Date date = 2;  // vacío = date_opened de la factura
+  string description = 3;
+  string action = 4;
+  Numeric quantity = 5;  // > 0
+  Numeric price = 6;     // >= 0
+  AccountRef account = 7;  // ingreso (cliente) o gasto (proveedor)
+}
+
+message PostInvoiceRequest {
+  string invoice_guid = 1;
+  AccountRef account = 2;  // A/R o A/P en la moneda de la factura
+  Date post_date = 3;
+  Date due_date = 4;  // vacío = post_date
+  string memo = 5;
+  bool accumulate_splits = 6;
+}
+
+message GetInvoiceRequest {
+  string guid = 1;
+}
+
+message ListInvoicesRequest {
+  string owner_guid = 1;  // opcional: solo de ese dueño
+}
+
+message ListInvoicesResponse {
+  repeated Invoice invoices = 1;
+}
+
+message ApplyPaymentRequest {
+  string owner_guid = 1;
+  AccountRef posted_account = 2;    // A/R o A/P
+  AccountRef transfer_account = 3;  // banco o caja
+  Numeric amount = 4;  // > 0, en la moneda del dueño
+  Date date = 5;
+  string memo = 6;
+  string num = 7;
+}
+
+message PaymentResult {
+  Transaction transaction = 1;  // vacío si el motor no creó transacción
+  Numeric owner_balance = 2;    // saldo abierto después del pago
+}

@@ -18,6 +18,14 @@
 #include <SX-book.h>
 #include <gnc-budget.h>
 
+/* Módulo de negocios: clientes, proveedores, facturas y pagos. */
+#include <gncAddress.h>
+#include <gncCustomer.h>
+#include <gncVendor.h>
+#include <gncEntry.h>
+#include <gncInvoice.h>
+#include <gncOwner.h>
+
 #include <glib-object.h>
 
 /* core-utils no instala sus headers; declaraciones tomadas de gnc-version.h */

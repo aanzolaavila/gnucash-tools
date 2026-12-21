@@ -1435,3 +1435,539 @@ var BudgetService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "gnucash/v1/gnucash.proto",
 }
+
+const (
+	BusinessService_CreateCustomer_FullMethodName  = "/gnucash.v1.BusinessService/CreateCustomer"
+	BusinessService_ListCustomers_FullMethodName   = "/gnucash.v1.BusinessService/ListCustomers"
+	BusinessService_GetCustomer_FullMethodName     = "/gnucash.v1.BusinessService/GetCustomer"
+	BusinessService_CreateVendor_FullMethodName    = "/gnucash.v1.BusinessService/CreateVendor"
+	BusinessService_ListVendors_FullMethodName     = "/gnucash.v1.BusinessService/ListVendors"
+	BusinessService_GetVendor_FullMethodName       = "/gnucash.v1.BusinessService/GetVendor"
+	BusinessService_CreateInvoice_FullMethodName   = "/gnucash.v1.BusinessService/CreateInvoice"
+	BusinessService_AddInvoiceEntry_FullMethodName = "/gnucash.v1.BusinessService/AddInvoiceEntry"
+	BusinessService_PostInvoice_FullMethodName     = "/gnucash.v1.BusinessService/PostInvoice"
+	BusinessService_GetInvoice_FullMethodName      = "/gnucash.v1.BusinessService/GetInvoice"
+	BusinessService_ListInvoices_FullMethodName    = "/gnucash.v1.BusinessService/ListInvoices"
+	BusinessService_ApplyPayment_FullMethodName    = "/gnucash.v1.BusinessService/ApplyPayment"
+)
+
+// BusinessServiceClient is the client API for BusinessService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Clientes, proveedores, facturas y pagos con la lógica de negocio de
+// GnuCash. Las facturas de un cliente son "Invoice"; las de un proveedor,
+// "Bill": el tipo lo decide el dueño.
+type BusinessServiceClient interface {
+	CreateCustomer(ctx context.Context, in *CreatePartyRequest, opts ...grpc.CallOption) (*Party, error)
+	ListCustomers(ctx context.Context, in *ListPartiesRequest, opts ...grpc.CallOption) (*ListPartiesResponse, error)
+	GetCustomer(ctx context.Context, in *GetPartyRequest, opts ...grpc.CallOption) (*Party, error)
+	CreateVendor(ctx context.Context, in *CreatePartyRequest, opts ...grpc.CallOption) (*Party, error)
+	ListVendors(ctx context.Context, in *ListPartiesRequest, opts ...grpc.CallOption) (*ListPartiesResponse, error)
+	GetVendor(ctx context.Context, in *GetPartyRequest, opts ...grpc.CallOption) (*Party, error)
+	// Factura vacía y sin publicar.
+	CreateInvoice(ctx context.Context, in *CreateInvoiceRequest, opts ...grpc.CallOption) (*Invoice, error)
+	AddInvoiceEntry(ctx context.Context, in *AddInvoiceEntryRequest, opts ...grpc.CallOption) (*Invoice, error)
+	// gncInvoicePostToAccount: transacción y lote en A/R (cliente) o A/P (proveedor).
+	PostInvoice(ctx context.Context, in *PostInvoiceRequest, opts ...grpc.CallOption) (*Invoice, error)
+	GetInvoice(ctx context.Context, in *GetInvoiceRequest, opts ...grpc.CallOption) (*Invoice, error)
+	ListInvoices(ctx context.Context, in *ListInvoicesRequest, opts ...grpc.CallOption) (*ListInvoicesResponse, error)
+	// gncOwnerApplyPaymentSecs: crea la transacción de pago y la asigna a los
+	// documentos abiertos más antiguos del dueño.
+	ApplyPayment(ctx context.Context, in *ApplyPaymentRequest, opts ...grpc.CallOption) (*PaymentResult, error)
+}
+
+type businessServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewBusinessServiceClient(cc grpc.ClientConnInterface) BusinessServiceClient {
+	return &businessServiceClient{cc}
+}
+
+func (c *businessServiceClient) CreateCustomer(ctx context.Context, in *CreatePartyRequest, opts ...grpc.CallOption) (*Party, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Party)
+	err := c.cc.Invoke(ctx, BusinessService_CreateCustomer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) ListCustomers(ctx context.Context, in *ListPartiesRequest, opts ...grpc.CallOption) (*ListPartiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPartiesResponse)
+	err := c.cc.Invoke(ctx, BusinessService_ListCustomers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) GetCustomer(ctx context.Context, in *GetPartyRequest, opts ...grpc.CallOption) (*Party, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Party)
+	err := c.cc.Invoke(ctx, BusinessService_GetCustomer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) CreateVendor(ctx context.Context, in *CreatePartyRequest, opts ...grpc.CallOption) (*Party, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Party)
+	err := c.cc.Invoke(ctx, BusinessService_CreateVendor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) ListVendors(ctx context.Context, in *ListPartiesRequest, opts ...grpc.CallOption) (*ListPartiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPartiesResponse)
+	err := c.cc.Invoke(ctx, BusinessService_ListVendors_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) GetVendor(ctx context.Context, in *GetPartyRequest, opts ...grpc.CallOption) (*Party, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Party)
+	err := c.cc.Invoke(ctx, BusinessService_GetVendor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) CreateInvoice(ctx context.Context, in *CreateInvoiceRequest, opts ...grpc.CallOption) (*Invoice, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Invoice)
+	err := c.cc.Invoke(ctx, BusinessService_CreateInvoice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) AddInvoiceEntry(ctx context.Context, in *AddInvoiceEntryRequest, opts ...grpc.CallOption) (*Invoice, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Invoice)
+	err := c.cc.Invoke(ctx, BusinessService_AddInvoiceEntry_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) PostInvoice(ctx context.Context, in *PostInvoiceRequest, opts ...grpc.CallOption) (*Invoice, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Invoice)
+	err := c.cc.Invoke(ctx, BusinessService_PostInvoice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) GetInvoice(ctx context.Context, in *GetInvoiceRequest, opts ...grpc.CallOption) (*Invoice, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Invoice)
+	err := c.cc.Invoke(ctx, BusinessService_GetInvoice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) ListInvoices(ctx context.Context, in *ListInvoicesRequest, opts ...grpc.CallOption) (*ListInvoicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListInvoicesResponse)
+	err := c.cc.Invoke(ctx, BusinessService_ListInvoices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *businessServiceClient) ApplyPayment(ctx context.Context, in *ApplyPaymentRequest, opts ...grpc.CallOption) (*PaymentResult, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaymentResult)
+	err := c.cc.Invoke(ctx, BusinessService_ApplyPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// BusinessServiceServer is the server API for BusinessService service.
+// All implementations must embed UnimplementedBusinessServiceServer
+// for forward compatibility.
+//
+// Clientes, proveedores, facturas y pagos con la lógica de negocio de
+// GnuCash. Las facturas de un cliente son "Invoice"; las de un proveedor,
+// "Bill": el tipo lo decide el dueño.
+type BusinessServiceServer interface {
+	CreateCustomer(context.Context, *CreatePartyRequest) (*Party, error)
+	ListCustomers(context.Context, *ListPartiesRequest) (*ListPartiesResponse, error)
+	GetCustomer(context.Context, *GetPartyRequest) (*Party, error)
+	CreateVendor(context.Context, *CreatePartyRequest) (*Party, error)
+	ListVendors(context.Context, *ListPartiesRequest) (*ListPartiesResponse, error)
+	GetVendor(context.Context, *GetPartyRequest) (*Party, error)
+	// Factura vacía y sin publicar.
+	CreateInvoice(context.Context, *CreateInvoiceRequest) (*Invoice, error)
+	AddInvoiceEntry(context.Context, *AddInvoiceEntryRequest) (*Invoice, error)
+	// gncInvoicePostToAccount: transacción y lote en A/R (cliente) o A/P (proveedor).
+	PostInvoice(context.Context, *PostInvoiceRequest) (*Invoice, error)
+	GetInvoice(context.Context, *GetInvoiceRequest) (*Invoice, error)
+	ListInvoices(context.Context, *ListInvoicesRequest) (*ListInvoicesResponse, error)
+	// gncOwnerApplyPaymentSecs: crea la transacción de pago y la asigna a los
+	// documentos abiertos más antiguos del dueño.
+	ApplyPayment(context.Context, *ApplyPaymentRequest) (*PaymentResult, error)
+	mustEmbedUnimplementedBusinessServiceServer()
+}
+
+// UnimplementedBusinessServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedBusinessServiceServer struct{}
+
+func (UnimplementedBusinessServiceServer) CreateCustomer(context.Context, *CreatePartyRequest) (*Party, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCustomer not implemented")
+}
+func (UnimplementedBusinessServiceServer) ListCustomers(context.Context, *ListPartiesRequest) (*ListPartiesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCustomers not implemented")
+}
+func (UnimplementedBusinessServiceServer) GetCustomer(context.Context, *GetPartyRequest) (*Party, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCustomer not implemented")
+}
+func (UnimplementedBusinessServiceServer) CreateVendor(context.Context, *CreatePartyRequest) (*Party, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateVendor not implemented")
+}
+func (UnimplementedBusinessServiceServer) ListVendors(context.Context, *ListPartiesRequest) (*ListPartiesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListVendors not implemented")
+}
+func (UnimplementedBusinessServiceServer) GetVendor(context.Context, *GetPartyRequest) (*Party, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetVendor not implemented")
+}
+func (UnimplementedBusinessServiceServer) CreateInvoice(context.Context, *CreateInvoiceRequest) (*Invoice, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateInvoice not implemented")
+}
+func (UnimplementedBusinessServiceServer) AddInvoiceEntry(context.Context, *AddInvoiceEntryRequest) (*Invoice, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddInvoiceEntry not implemented")
+}
+func (UnimplementedBusinessServiceServer) PostInvoice(context.Context, *PostInvoiceRequest) (*Invoice, error) {
+	return nil, status.Error(codes.Unimplemented, "method PostInvoice not implemented")
+}
+func (UnimplementedBusinessServiceServer) GetInvoice(context.Context, *GetInvoiceRequest) (*Invoice, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetInvoice not implemented")
+}
+func (UnimplementedBusinessServiceServer) ListInvoices(context.Context, *ListInvoicesRequest) (*ListInvoicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListInvoices not implemented")
+}
+func (UnimplementedBusinessServiceServer) ApplyPayment(context.Context, *ApplyPaymentRequest) (*PaymentResult, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyPayment not implemented")
+}
+func (UnimplementedBusinessServiceServer) mustEmbedUnimplementedBusinessServiceServer() {}
+func (UnimplementedBusinessServiceServer) testEmbeddedByValue()                         {}
+
+// UnsafeBusinessServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to BusinessServiceServer will
+// result in compilation errors.
+type UnsafeBusinessServiceServer interface {
+	mustEmbedUnimplementedBusinessServiceServer()
+}
+
+func RegisterBusinessServiceServer(s grpc.ServiceRegistrar, srv BusinessServiceServer) {
+	// If the following call panics, it indicates UnimplementedBusinessServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&BusinessService_ServiceDesc, srv)
+}
+
+func _BusinessService_CreateCustomer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreatePartyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).CreateCustomer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_CreateCustomer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).CreateCustomer(ctx, req.(*CreatePartyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_ListCustomers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPartiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).ListCustomers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_ListCustomers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).ListCustomers(ctx, req.(*ListPartiesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_GetCustomer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPartyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).GetCustomer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_GetCustomer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).GetCustomer(ctx, req.(*GetPartyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_CreateVendor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreatePartyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).CreateVendor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_CreateVendor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).CreateVendor(ctx, req.(*CreatePartyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_ListVendors_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPartiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).ListVendors(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_ListVendors_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).ListVendors(ctx, req.(*ListPartiesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_GetVendor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPartyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).GetVendor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_GetVendor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).GetVendor(ctx, req.(*GetPartyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_CreateInvoice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateInvoiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).CreateInvoice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_CreateInvoice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).CreateInvoice(ctx, req.(*CreateInvoiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_AddInvoiceEntry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddInvoiceEntryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).AddInvoiceEntry(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_AddInvoiceEntry_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).AddInvoiceEntry(ctx, req.(*AddInvoiceEntryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_PostInvoice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostInvoiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).PostInvoice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_PostInvoice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).PostInvoice(ctx, req.(*PostInvoiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_GetInvoice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInvoiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).GetInvoice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_GetInvoice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).GetInvoice(ctx, req.(*GetInvoiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_ListInvoices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListInvoicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).ListInvoices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_ListInvoices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).ListInvoices(ctx, req.(*ListInvoicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BusinessService_ApplyPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyPaymentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BusinessServiceServer).ApplyPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BusinessService_ApplyPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BusinessServiceServer).ApplyPayment(ctx, req.(*ApplyPaymentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// BusinessService_ServiceDesc is the grpc.ServiceDesc for BusinessService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var BusinessService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "gnucash.v1.BusinessService",
+	HandlerType: (*BusinessServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "CreateCustomer",
+			Handler:    _BusinessService_CreateCustomer_Handler,
+		},
+		{
+			MethodName: "ListCustomers",
+			Handler:    _BusinessService_ListCustomers_Handler,
+		},
+		{
+			MethodName: "GetCustomer",
+			Handler:    _BusinessService_GetCustomer_Handler,
+		},
+		{
+			MethodName: "CreateVendor",
+			Handler:    _BusinessService_CreateVendor_Handler,
+		},
+		{
+			MethodName: "ListVendors",
+			Handler:    _BusinessService_ListVendors_Handler,
+		},
+		{
+			MethodName: "GetVendor",
+			Handler:    _BusinessService_GetVendor_Handler,
+		},
+		{
+			MethodName: "CreateInvoice",
+			Handler:    _BusinessService_CreateInvoice_Handler,
+		},
+		{
+			MethodName: "AddInvoiceEntry",
+			Handler:    _BusinessService_AddInvoiceEntry_Handler,
+		},
+		{
+			MethodName: "PostInvoice",
+			Handler:    _BusinessService_PostInvoice_Handler,
+		},
+		{
+			MethodName: "GetInvoice",
+			Handler:    _BusinessService_GetInvoice_Handler,
+		},
+		{
+			MethodName: "ListInvoices",
+			Handler:    _BusinessService_ListInvoices_Handler,
+		},
+		{
+			MethodName: "ApplyPayment",
+			Handler:    _BusinessService_ApplyPayment_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "gnucash/v1/gnucash.proto",
+}

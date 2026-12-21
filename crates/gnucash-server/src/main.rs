@@ -1,6 +1,7 @@
 //! gnucash-engine-server: expone el motor de GnuCash por gRPC.
 #![forbid(unsafe_code)]
 
+mod business;
 mod convert;
 mod error;
 mod services;
@@ -104,7 +105,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .add_service(pb::scheduled_service_server::ScheduledServiceServer::new(
             svc.clone(),
         ))
-        .add_service(pb::budget_service_server::BudgetServiceServer::new(svc))
+        .add_service(pb::budget_service_server::BudgetServiceServer::new(svc.clone()))
+        .add_service(pb::business_service_server::BusinessServiceServer::new(svc))
         .serve_with_shutdown(args.listen, async move {
             shutdown_signal().await;
             let _ = stop_tx.send(true); // cierra los streams de WatchEvents

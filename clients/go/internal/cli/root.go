@@ -1,5 +1,6 @@
 // Package cli implementa gncctl: un subcomando por servicio del contrato
-// gnucash.v1 (book, account, tx, price, split, lot, watch, sx, budget).
+// gnucash.v1 (book, account, tx, price, split, lot, watch, sx, budget, customer,
+// vendor, invoice, payment).
 package cli
 
 import (
@@ -31,13 +32,14 @@ type opts struct {
 
 // client agrupa los stubs de los servicios sobre una conexión.
 type client struct {
-	book    pb.BookServiceClient
-	account pb.AccountServiceClient
-	tx      pb.TransactionServiceClient
-	price   pb.PriceServiceClient
-	lot     pb.LotServiceClient
-	sx      pb.ScheduledServiceClient
-	budget  pb.BudgetServiceClient
+	book     pb.BookServiceClient
+	account  pb.AccountServiceClient
+	tx       pb.TransactionServiceClient
+	price    pb.PriceServiceClient
+	lot      pb.LotServiceClient
+	sx       pb.ScheduledServiceClient
+	budget   pb.BudgetServiceClient
+	business pb.BusinessServiceClient
 }
 
 func Execute() int {
@@ -68,7 +70,8 @@ func newRoot() *cobra.Command {
 	root.PersistentFlags().StringVarP(&o.output, "output", "o", "table", "formato de salida: table | json")
 	root.PersistentFlags().DurationVar(&o.timeout, "timeout", 10*time.Second, "tiempo máximo por operación")
 
-	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o), splitCmd(o), lotCmd(o), watchCmd(o), sxCmd(o), budgetCmd(o))
+	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o), splitCmd(o), lotCmd(o),
+		watchCmd(o), sxCmd(o), budgetCmd(o), customerCmd(o), vendorCmd(o), invoiceCmd(o), paymentCmd(o))
 	return root
 }
 
@@ -84,13 +87,14 @@ func run[M proto.Message](o *opts, f func(context.Context, *client) (M, error), 
 	}
 	defer conn.Close()
 	c := &client{
-		book:    pb.NewBookServiceClient(conn),
-		account: pb.NewAccountServiceClient(conn),
-		tx:      pb.NewTransactionServiceClient(conn),
-		price:   pb.NewPriceServiceClient(conn),
-		lot:     pb.NewLotServiceClient(conn),
-		sx:      pb.NewScheduledServiceClient(conn),
-		budget:  pb.NewBudgetServiceClient(conn),
+		book:     pb.NewBookServiceClient(conn),
+		account:  pb.NewAccountServiceClient(conn),
+		tx:       pb.NewTransactionServiceClient(conn),
+		price:    pb.NewPriceServiceClient(conn),
+		lot:      pb.NewLotServiceClient(conn),
+		sx:       pb.NewScheduledServiceClient(conn),
+		budget:   pb.NewBudgetServiceClient(conn),
+		business: pb.NewBusinessServiceClient(conn),
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), o.timeout)
 	defer cancel()
