@@ -10,6 +10,7 @@ use gnucash_sys as sys;
 
 use crate::book::{Book, ReadOnly, Writable};
 use crate::error::{Error, Result};
+use crate::events::{self, EngineEvent, Registration};
 use crate::ffi;
 use crate::session::{BookSession, SessionMode};
 
@@ -58,6 +59,7 @@ pub struct Engine {
     thread: Option<JoinHandle<()>>,
     config: EngineConfig,
     version: String,
+    events: tokio::sync::broadcast::Sender<EngineEvent>,
 }
 
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -81,6 +83,8 @@ impl Engine {
         let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
         let (ready_tx, ready_rx) = mpsc::channel::<Result<String>>();
         let read_only = config.read_only;
+        let (events_tx, _) = tokio::sync::broadcast::channel(events::CAPACITY);
+        let thread_events = events_tx.clone();
         let thread = std::thread::Builder::new()
             .name("gnucash-engine".into())
             .spawn(move || {
@@ -97,6 +101,7 @@ impl Engine {
                     ffi::copy_str(sys::gnc_version())
                 };
                 tracing::debug!(gnucash = %version, ?mode, read_only, "engine initialized");
+                let registration = Registration::register(thread_events);
                 // Modo persistente: abrir ya, para fallar rápido si está bloqueado.
                 let opened = match session.mode() {
                     SessionMode::Persistent => session.open(!read_only),
@@ -111,6 +116,7 @@ impl Engine {
                     }
                     ctx.session.close(); // libera el lock antes de apagar el motor
                 }
+                registration.unregister();
                 tracing::debug!("engine shut down");
                 // SAFETY: ya no queda ninguna sesión ni objeto del motor vivo.
                 unsafe { sys::gnc_engine_shutdown() };
@@ -126,6 +132,7 @@ impl Engine {
                 thread: Some(thread),
                 config,
                 version,
+                events: events_tx,
             }),
             Err(e) => {
                 let _ = thread.join();
@@ -136,6 +143,14 @@ impl Engine {
 
     pub fn config(&self) -> &EngineConfig {
         &self.config
+    }
+
+    /// Suscribe a los eventos del motor (create/modify/destroy/add/remove)
+    /// desde este momento. Un suscriptor que se atrasa más de
+    /// 1024 eventos recibe `RecvError::Lagged` y pierde los más viejos. El
+    /// canal se cierra cuando el motor se apaga.
+    pub fn subscribe(&self) -> tokio::sync::broadcast::Receiver<EngineEvent> {
+        self.events.subscribe()
     }
 
     /// Versión de libgnucash enlazada.

@@ -282,3 +282,19 @@ pub fn show_date(d: &Option<pb::Date>) -> String {
         None => "-".into(),
     }
 }
+
+pub fn pb_event(e: &gnucash::EngineEvent) -> pb::Event {
+    use gnucash::EventKind;
+    let r#type = match e.kind {
+        EventKind::Create => pb::EventType::Create,
+        EventKind::Modify => pb::EventType::Modify,
+        EventKind::Destroy => pb::EventType::Destroy,
+        EventKind::Add => pb::EventType::Add,
+        EventKind::Remove => pb::EventType::Remove,
+    };
+    pb::Event {
+        entity_type: e.entity_type.clone(),
+        guid: e.guid.to_string(),
+        r#type: r#type.into(),
+    }
+}

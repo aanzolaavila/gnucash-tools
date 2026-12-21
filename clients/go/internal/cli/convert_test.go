@@ -93,3 +93,10 @@ func TestParseDate(t *testing.T) {
 		t.Error("2026-02-30 no debe aceptarse")
 	}
 }
+
+func TestFormatEvent(t *testing.T) {
+	got := FormatEvent(&pb.Event{EntityType: "Trans", Guid: "abc", Type: pb.EventType_EVENT_TYPE_CREATE})
+	if want := "create   Trans      abc"; got != want {
+		t.Fatalf("FormatEvent = %q, want %q", got, want)
+	}
+}

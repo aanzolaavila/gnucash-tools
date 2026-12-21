@@ -5,6 +5,7 @@
 //! importes ni memos) y termina con una línea `info` (`ok` + resumen) o
 //! `warn`/`error` (código gRPC + mensaje). Con `--debug` se registran además
 //! la petición y la respuesta completas.
+use std::collections::HashSet;
 use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::Instant;
@@ -13,8 +14,11 @@ use gnucash::{
     Balanced, Book, Engine, NewAccount, NewPrice, PostableAccount, SessionMode, SplitInput,
     TxBuilder, Writable,
 };
+use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::{mpsc, watch};
+use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Code, Request, Response, Status};
-use tracing::instrument;
+use tracing::{Instrument, instrument};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 use crate::convert::{self, find_account, show_commodity, show_date, show_ref};
@@ -26,11 +30,14 @@ type Rpc<T> = Result<Response<T>, Status>;
 #[derive(Debug, Clone)]
 pub struct Services {
     engine: Arc<Engine>,
+    /// Pasa a `true` al apagar: cierra los streams para que el apagado
+    /// ordenado de tonic no espere a clientes que nunca se van.
+    shutdown: watch::Receiver<bool>,
 }
 
 impl Services {
-    pub fn new(engine: Arc<Engine>) -> Self {
-        Self { engine }
+    pub fn new(engine: Arc<Engine>, shutdown: watch::Receiver<bool>) -> Self {
+        Self { engine, shutdown }
     }
 
     /// Corre `f` en el hilo del motor y registra el resultado de la RPC.
@@ -506,5 +513,75 @@ impl pb::lot_service_server::LotService for Services {
             })
         })
         .await
+    }
+}
+
+/// Resultado de un stream `WatchEvents`, para su línea `info` al cerrarse.
+#[derive(Debug)]
+struct WatchSummary {
+    sent: u64,
+    reason: &'static str,
+}
+
+impl Summary for WatchSummary {
+    fn summary(&self) -> String {
+        format!("events={} closed_by={}", self.sent, self.reason)
+    }
+}
+
+/// Eventos en cola hacia un cliente gRPC.
+const WATCH_BUFFER: usize = 64;
+
+#[tonic::async_trait]
+impl pb::event_service_server::EventService for Services {
+    type WatchEventsStream = ReceiverStream<Result<pb::Event, Status>>;
+
+    #[instrument(name = "WatchEvents", skip_all, fields(
+        entity_types = ?req.get_ref().entity_types,
+    ))]
+    async fn watch_events(
+        &self,
+        req: Request<pb::WatchEventsRequest>,
+    ) -> Rpc<Self::WatchEventsStream> {
+        let filter: HashSet<String> = inner(req).entity_types.into_iter().collect();
+        let mut events = self.engine.subscribe();
+        let (tx, rx) = mpsc::channel(WATCH_BUFFER);
+        let mut shutdown = self.shutdown.clone();
+        tokio::spawn(
+            async move {
+                let start = Instant::now();
+                let mut sent = 0u64;
+                let reason = loop {
+                    tokio::select! {
+                        () = tx.closed() => break "client",
+                        _ = async { shutdown.wait_for(|stop| *stop).await.is_ok() } => break "shutdown",
+                        ev = events.recv() => match ev {
+                            Ok(ev) => {
+                                if !filter.is_empty() && !filter.contains(&ev.entity_type) {
+                                    continue;
+                                }
+                                let ev = convert::pb_event(&ev);
+                                tracing::debug!(event = ?ev, "event");
+                                if tx.send(Ok(ev)).await.is_err() {
+                                    break "client";
+                                }
+                                sent += 1;
+                            }
+                            Err(RecvError::Lagged(n)) => {
+                                let msg = format!("client fell behind: {n} events dropped");
+                                tracing::warn!(error = %msg, "rejected");
+                                let _ = tx.send(Err(Status::data_loss(msg))).await;
+                                break "lagged";
+                            }
+                            Err(RecvError::Closed) => break "engine",
+                        },
+                    }
+                };
+                let s = WatchSummary { sent, reason };
+                tracing::info!(elapsed = ?start.elapsed(), result = %s.summary(), "ok");
+            }
+            .in_current_span(),
+        );
+        Ok(Response::new(ReceiverStream::new(rx)))
     }
 }
