@@ -1,6 +1,7 @@
 # ADR 0001 — Daemon gRPC fuera de proceso sobre `libgnucash`
 
-- **Estado:** aceptado
+- **Estado:** aceptado; el lenguaje del daemon (C++) fue reemplazado por Rust en el
+  [ADR 0002](0002-servidor-en-rust.md)
 - **Fecha:** 2026-12-20
 - **Versión de GnuCash fijada:** 5.14 (la misma que `Gnucash.app` local)
 
