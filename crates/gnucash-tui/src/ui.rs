@@ -62,14 +62,19 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         }
         Tab::Register => "n nueva  Supr borrar  Esc cuentas  Ctrl+W cerrar  F5 recargar  q salir",
     };
-    let [left, right] =
-        Layout::horizontal([Constraint::Fill(1), Constraint::Length(hints.chars().count() as u16 + 1)])
-            .areas(status);
+    let [left, right] = Layout::horizontal([
+        Constraint::Fill(1),
+        Constraint::Length(hints.chars().count() as u16 + 1),
+    ])
+    .areas(status);
     f.render_widget(
         Paragraph::new(format!(" {}", app.status)).style(Style::new().reversed()),
         left,
     );
-    f.render_widget(Paragraph::new(hints).style(Style::new().reversed().dim()), right);
+    f.render_widget(
+        Paragraph::new(hints).style(Style::new().reversed().dim()),
+        right,
+    );
 
     if app.show_help {
         draw_help(f, body);
@@ -100,7 +105,11 @@ fn draw_accounts(f: &mut Frame, app: &mut App, area: Rect) {
                 (true, false) => "▸ ",
             };
             let name = format!("{}{marker}{}", "  ".repeat(r.depth), a.name);
-            let commodity = a.commodity.as_ref().map(|c| c.mnemonic.clone()).unwrap_or_default();
+            let commodity = a
+                .commodity
+                .as_ref()
+                .map(|c| c.mnemonic.clone())
+                .unwrap_or_default();
             Row::new(vec![
                 Cell::from(name),
                 Cell::from(type_label(a.r#type)),
@@ -111,8 +120,17 @@ fn draw_accounts(f: &mut Frame, app: &mut App, area: Rect) {
             ])
         })
         .collect();
-    let header = Row::new(["Nombre de la cuenta", "Tipo", "Mercancía", "Descripción", "Saldo", "Total"]
-        .map(|h| Cell::from(h)))
+    let header = Row::new(
+        [
+            "Nombre de la cuenta",
+            "Tipo",
+            "Mercancía",
+            "Descripción",
+            "Saldo",
+            "Total",
+        ]
+        .map(Cell::from),
+    )
     .style(HEADER);
     let table = Table::new(
         rows,
@@ -144,7 +162,7 @@ fn draw_register(f: &mut Frame, app: &mut App, area: Rect) {
     .areas(area);
 
     let account = reg.account();
-    let close = reg.register.closing_balance.clone().unwrap_or_default();
+    let close = reg.register.closing_balance.unwrap_or_default();
     f.render_widget(
         Paragraph::new(Line::from(vec![
             Span::raw(format!(" {}  ", account.full_name)).bold(),
@@ -158,7 +176,7 @@ fn draw_register(f: &mut Frame, app: &mut App, area: Rect) {
         .entries
         .iter()
         .map(|e| {
-            let amount = e.amount.clone().unwrap_or_default();
+            let amount = e.amount.unwrap_or_default();
             let (debit, credit) = if is_negative(&amount) {
                 (String::new(), format_nonzero(&negate(&amount)))
             } else {
@@ -182,8 +200,17 @@ fn draw_register(f: &mut Frame, app: &mut App, area: Rect) {
         })
         .collect();
     let header = Row::new(
-        ["Fecha", "Núm.", "Descripción", "Transferencia", "R", "Débito", "Crédito", "Saldo"]
-            .map(|h| Cell::from(h)),
+        [
+            "Fecha",
+            "Núm.",
+            "Descripción",
+            "Transferencia",
+            "R",
+            "Débito",
+            "Crédito",
+            "Saldo",
+        ]
+        .map(Cell::from),
     )
     .style(HEADER);
     let table = Table::new(rows, register_widths())
@@ -217,7 +244,9 @@ fn draw_register(f: &mut Frame, app: &mut App, area: Rect) {
             Constraint::Length(14),
         ];
         let form_table = Table::new(vec![labels, Row::new(cells)], widths).block(
-            Block::bordered().title(" Nueva transacción ").border_style(Style::new().yellow()),
+            Block::bordered()
+                .title(" Nueva transacción ")
+                .border_style(Style::new().yellow()),
         );
         f.render_widget(form_table, form_area);
     }
@@ -250,7 +279,12 @@ fn draw_help(f: &mut Frame, area: Rect) {
     ];
     let w = 72.min(area.width);
     let h = (lines.len() as u16 + 2).min(area.height);
-    let r = Rect::new(area.x + (area.width - w) / 2, area.y + (area.height - h) / 2, w, h);
+    let r = Rect::new(
+        area.x + (area.width - w) / 2,
+        area.y + (area.height - h) / 2,
+        w,
+        h,
+    );
     f.render_widget(Clear, r);
     f.render_widget(
         Paragraph::new(lines.map(Line::from).to_vec()).block(Block::bordered().title(" Ayuda ")),

@@ -36,12 +36,23 @@ impl Client {
     }
 
     pub async fn book_info(&mut self) -> Result<BookInfo, tonic::Status> {
-        Ok(self.book.get_book_info(GetBookInfoRequest {}).await?.into_inner())
+        Ok(self
+            .book
+            .get_book_info(GetBookInfoRequest {})
+            .await?
+            .into_inner())
     }
 
     pub async fn list_accounts(&mut self) -> Result<Vec<Account>, tonic::Status> {
-        let req = ListAccountsRequest { include_hidden: false };
-        Ok(self.accounts.list_accounts(req).await?.into_inner().accounts)
+        let req = ListAccountsRequest {
+            include_hidden: false,
+        };
+        Ok(self
+            .accounts
+            .list_accounts(req)
+            .await?
+            .into_inner()
+            .accounts)
     }
 
     pub async fn register(&mut self, guid: &str) -> Result<AccountRegister, tonic::Status> {
@@ -58,11 +69,17 @@ impl Client {
         &mut self,
         req: CreateTransactionRequest,
     ) -> Result<Transaction, tonic::Status> {
-        Ok(self.transactions.create_transaction(req).await?.into_inner())
+        Ok(self
+            .transactions
+            .create_transaction(req)
+            .await?
+            .into_inner())
     }
 
     pub async fn delete_transaction(&mut self, guid: &str) -> Result<(), tonic::Status> {
-        let req = DeleteTransactionRequest { guid: guid.to_string() };
+        let req = DeleteTransactionRequest {
+            guid: guid.to_string(),
+        };
         self.transactions.delete_transaction(req).await?;
         Ok(())
     }

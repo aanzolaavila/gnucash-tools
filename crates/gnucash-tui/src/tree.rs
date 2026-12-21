@@ -37,7 +37,13 @@ impl AccountTree {
     }
 
     fn reindex(&mut self) {
-        let known: HashSet<&str> = self.accounts.iter().map(|a| a.guid.as_str()).collect();
+        // La raíz no se muestra: sus hijas quedan en el primer nivel.
+        let known: HashSet<&str> = self
+            .accounts
+            .iter()
+            .filter(|a| a.r#type != AccountType::Root as i32)
+            .map(|a| a.guid.as_str())
+            .collect();
         let mut children: HashMap<String, Vec<usize>> = HashMap::new();
         for (i, a) in self.accounts.iter().enumerate() {
             if a.r#type == AccountType::Root as i32 {

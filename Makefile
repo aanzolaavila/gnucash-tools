@@ -4,7 +4,7 @@ PORT  := 50051
 GOOS   := $(shell uname -s | tr A-Z a-z)
 GOARCH := $(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 
-.PHONY: help build run test lint asan geiger repro shell gncctl gen
+.PHONY: help build run test lint asan geiger repro shell gncctl gen tui
 
 help:            ## Muestra esta ayuda
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -45,3 +45,6 @@ gncctl:          ## Compila la CLI Go para esta máquina en target/gncctl
 
 gen:             ## Regenera los stubs Go desde proto/
 	scripts/gen-go.sh
+
+tui:             ## Corre la TUI (cliente gRPC) contra el servidor de make run
+	LIBRARY_PATH=$$(xcrun --show-sdk-path 2>/dev/null)/usr/lib cargo run -p gnucash-tui -- --addr http://127.0.0.1:$(PORT)

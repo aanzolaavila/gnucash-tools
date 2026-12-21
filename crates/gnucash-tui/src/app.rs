@@ -70,7 +70,12 @@ impl App {
         let selected = self.selected_account().map(|a| a.guid.clone());
         self.tree.replace(accounts);
         let row = selected
-            .and_then(|g| self.tree.rows.iter().position(|r| self.tree.accounts[r.index].guid == g))
+            .and_then(|g| {
+                self.tree
+                    .rows
+                    .iter()
+                    .position(|r| self.tree.accounts[r.index].guid == g)
+            })
             .unwrap_or(0);
         self.accounts_table.select(Some(row));
     }
@@ -98,7 +103,8 @@ impl App {
     }
 
     pub fn selected_account(&self) -> Option<&Account> {
-        self.tree.account(self.accounts_table.selected().unwrap_or(0))
+        self.tree
+            .account(self.accounts_table.selected().unwrap_or(0))
     }
 
     pub fn handle_key(&mut self, key: KeyEvent) -> Action {
@@ -157,7 +163,8 @@ impl App {
         let sel = self.accounts_table.selected().unwrap_or(0);
         match key.code {
             KeyCode::Down | KeyCode::Char('j') => {
-                self.accounts_table.select(Some((sel + 1).min(len.saturating_sub(1))));
+                self.accounts_table
+                    .select(Some((sel + 1).min(len.saturating_sub(1))));
             }
             KeyCode::Up | KeyCode::Char('k') => {
                 self.accounts_table.select(Some(sel.saturating_sub(1)));
@@ -178,9 +185,9 @@ impl App {
                 }
             }
             KeyCode::Enter | KeyCode::Char('o') => {
-                if let Some(a) = self.selected_account() {
+                if let Some(a) = self.selected_account().cloned() {
                     self.status = format!("Abriendo {}…", a.full_name);
-                    return Action::OpenRegister(a.guid.clone());
+                    return Action::OpenRegister(a.guid);
                 }
             }
             _ => {}
@@ -190,7 +197,7 @@ impl App {
 
     fn handle_register_key(&mut self, key: KeyEvent) -> Action {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-        let today = self.today.clone();
+        let today = self.today;
         let Some(reg) = self.register.as_mut() else {
             return Action::None;
         };
@@ -215,7 +222,8 @@ impl App {
             KeyCode::End => reg.table.select(len.checked_sub(1)),
             KeyCode::Char('n') | KeyCode::Insert => {
                 reg.form = Some(TxForm::new(&today));
-                self.status = "Nueva transacción: Tab cambia de campo, Enter registra, Esc cancela".into();
+                self.status =
+                    "Nueva transacción: Tab cambia de campo, Enter registra, Esc cancela".into();
             }
             KeyCode::Char('d') if ctrl => return self.ask_delete(),
             KeyCode::Delete => return self.ask_delete(),
@@ -228,7 +236,11 @@ impl App {
         let Some(reg) = self.register.as_mut() else {
             return Action::None;
         };
-        let Some(e) = reg.table.selected().and_then(|s| reg.register.entries.get(s)) else {
+        let Some(e) = reg
+            .table
+            .selected()
+            .and_then(|s| reg.register.entries.get(s))
+        else {
             return Action::None;
         };
         self.status = format!("¿Borrar la transacción \"{}\"? (s/n)", e.description);
@@ -240,6 +252,7 @@ impl App {
         let Some(reg) = self.register.as_mut() else {
             return Action::None;
         };
+        let account = reg.account();
         let Some(form) = reg.form.as_mut() else {
             return Action::None;
         };
@@ -259,7 +272,6 @@ impl App {
             KeyCode::Backspace => form.backspace(),
             KeyCode::Enter => {
                 complete_transfer(form, &self.tree);
-                let account = reg.account();
                 let transfer = self
                     .tree
                     .find_by_full_name(form.get(Field::Transfer))

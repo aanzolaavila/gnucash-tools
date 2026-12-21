@@ -82,7 +82,8 @@ pub fn parse_amount(s: &str) -> Result<Numeric, String> {
     let int: i64 = if int.is_empty() {
         0
     } else {
-        int.parse().map_err(|_| format!("importe inválido: {s:?}"))?
+        int.parse()
+            .map_err(|_| format!("importe inválido: {s:?}"))?
     };
     let frac_val: i64 = if frac.is_empty() {
         0
@@ -121,11 +122,8 @@ pub fn format_date(d: Option<&Date>) -> String {
 pub fn parse_date(s: &str) -> Result<Date, String> {
     let err = || format!("fecha inválida (AAAA-MM-DD): {s:?}");
     let mut it = s.trim().splitn(3, '-');
-    let mut next = || -> Result<i32, String> {
-        it.next()
-            .and_then(|p| p.parse().ok())
-            .ok_or_else(err)
-    };
+    let mut next =
+        || -> Result<i32, String> { it.next().and_then(|p| p.parse().ok()).ok_or_else(err) };
     let (year, month, day) = (next()?, next()?, next()?);
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return Err(err());
