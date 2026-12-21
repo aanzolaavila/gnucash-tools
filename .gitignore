@@ -1,0 +1,20 @@
+# Build
+/target/
+build/
+
+# Libros y datos locales
+*.gnucash
+*.gnucash.*.log
+*.LCK
+*.LNK
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / SO
+.DS_Store
+.idea/
+.vscode/

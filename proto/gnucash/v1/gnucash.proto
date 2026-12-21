@@ -1,0 +1,199 @@
+// Contrato público del gnucash-engine-server.
+// Ver docs/adr/0001-daemon-grpc-sobre-libgnucash.md
+syntax = "proto3";
+
+package gnucash.v1;
+
+
+// ---------------------------------------------------------------- tipos base
+
+// Número racional exacto (gnc_numeric). denom > 0. Nunca usar float.
+// Ej.: 12.34 USD = {num: 1234, denom: 100}.
+message Numeric {
+  int64 num = 1;
+  int64 denom = 2;
+}
+
+// Fecha calendario (sin hora). GnuCash la guarda como "neutral time".
+message Date {
+  int32 year = 1;
+  int32 month = 2;  // 1..12
+  int32 day = 3;    // 1..31
+}
+
+message CommodityRef {
+  // "CURRENCY" para monedas ISO 4217; para acciones, p. ej. "NASDAQ".
+  string namespace = 1;
+  string mnemonic = 2;  // "USD", "COP", "AAPL"
+}
+
+// Referencia a una cuenta por GUID o por nombre completo ("Activos:Banco").
+message AccountRef {
+  oneof ref {
+    string guid = 1;
+    string full_name = 2;
+  }
+}
+
+enum AccountType {
+  ACCOUNT_TYPE_UNSPECIFIED = 0;
+  ACCOUNT_TYPE_BANK = 1;
+  ACCOUNT_TYPE_CASH = 2;
+  ACCOUNT_TYPE_ASSET = 3;
+  ACCOUNT_TYPE_CREDIT = 4;
+  ACCOUNT_TYPE_LIABILITY = 5;
+  ACCOUNT_TYPE_STOCK = 6;
+  ACCOUNT_TYPE_MUTUAL = 7;
+  ACCOUNT_TYPE_CURRENCY = 8;
+  ACCOUNT_TYPE_INCOME = 9;
+  ACCOUNT_TYPE_EXPENSE = 10;
+  ACCOUNT_TYPE_EQUITY = 11;
+  ACCOUNT_TYPE_RECEIVABLE = 12;
+  ACCOUNT_TYPE_PAYABLE = 13;
+  ACCOUNT_TYPE_ROOT = 14;
+  ACCOUNT_TYPE_TRADING = 15;
+}
+
+// ---------------------------------------------------------------- libro
+
+service BookService {
+  rpc GetBookInfo(GetBookInfoRequest) returns (BookInfo);
+}
+
+message GetBookInfoRequest {}
+
+message BookInfo {
+  string uri = 1;  // sin credenciales
+  string gnucash_version = 2;
+  string session_mode = 3;  // "persistent" | "per-request"
+  bool read_only = 4;
+  string root_account_guid = 5;
+  int32 account_count = 6;
+}
+
+// ---------------------------------------------------------------- cuentas
+
+service AccountService {
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  rpc GetAccount(GetAccountRequest) returns (Account);
+  rpc CreateAccount(CreateAccountRequest) returns (Account);
+}
+
+message Account {
+  string guid = 1;
+  string name = 2;
+  string full_name = 3;
+  AccountType type = 4;
+  CommodityRef commodity = 5;
+  string parent_guid = 6;  // vacío si el padre es la raíz
+  string code = 7;
+  string description = 8;
+  bool placeholder = 9;
+  bool hidden = 10;
+  Numeric balance = 11;  // saldo propio (sin subcuentas), en el commodity de la cuenta
+}
+
+message ListAccountsRequest {
+  bool include_hidden = 1;
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+}
+
+message GetAccountRequest {
+  AccountRef account = 1;
+}
+
+message CreateAccountRequest {
+  string name = 1;
+  AccountType type = 2;
+  CommodityRef commodity = 3;  // obligatorio
+  AccountRef parent = 4;       // vacío = cuenta de primer nivel
+  string code = 5;
+  string description = 6;
+  bool placeholder = 7;
+}
+
+// ---------------------------------------------------------------- transacciones
+
+service TransactionService {
+  rpc CreateTransaction(CreateTransactionRequest) returns (Transaction);
+  rpc GetTransaction(GetTransactionRequest) returns (Transaction);
+  rpc DeleteTransaction(DeleteTransactionRequest) returns (DeleteTransactionResponse);
+}
+
+message Split {
+  string guid = 1;
+  string account_guid = 2;
+  string account_full_name = 3;
+  Numeric value = 4;   // en la moneda de la transacción
+  Numeric amount = 5;  // en el commodity de la cuenta
+  string memo = 6;
+  string action = 7;
+  string reconcile_state = 8;  // "n" | "c" | "y" | "f" | "v"
+}
+
+message Transaction {
+  string guid = 1;
+  Date post_date = 2;
+  string currency = 3;  // ISO 4217
+  string num = 4;
+  string description = 5;
+  string notes = 6;
+  repeated Split splits = 7;
+}
+
+message SplitInput {
+  AccountRef account = 1;
+  // Valor en la moneda de la transacción. La suma de los values debe ser 0.
+  Numeric value = 2;
+  // Cantidad en el commodity de la cuenta. Obligatoria si ese commodity no es
+  // la moneda de la transacción; si no, se usa `value`.
+  Numeric amount = 3;
+  string memo = 4;
+  string action = 5;
+}
+
+message CreateTransactionRequest {
+  Date post_date = 1;
+  string currency = 2;  // ISO 4217
+  string num = 3;
+  string description = 4;
+  string notes = 5;
+  repeated SplitInput splits = 6;  // al menos 2
+}
+
+message GetTransactionRequest {
+  string guid = 1;
+}
+
+message DeleteTransactionRequest {
+  string guid = 1;
+}
+
+message DeleteTransactionResponse {}
+
+// ---------------------------------------------------------------- precios
+
+service PriceService {
+  rpc AddPrice(AddPriceRequest) returns (Price);
+}
+
+message Price {
+  string guid = 1;
+  CommodityRef commodity = 2;
+  string currency = 3;
+  Date date = 4;
+  Numeric value = 5;
+  string source = 6;
+  string type = 7;
+}
+
+message AddPriceRequest {
+  CommodityRef commodity = 1;
+  string currency = 2;
+  Date date = 3;
+  Numeric value = 4;
+  string type = 5;  // "last" (default), "bid", "ask", "nav", "transaction"
+}
