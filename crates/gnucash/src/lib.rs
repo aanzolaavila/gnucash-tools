@@ -68,6 +68,7 @@
 
 mod account;
 mod book;
+mod business;
 mod commodity;
 mod engine;
 mod error;
@@ -80,6 +81,10 @@ mod types;
 
 pub use account::{Account, NewAccount, PostableAccount};
 pub use book::{AccountRef, Book, Mode, ReadOnly, Writable};
+pub use business::{
+    Customer, Entry, Invoice, NewEntry, NewInvoice, NewParty, NewPayment, Owner, Payment,
+    PostInvoice, Vendor,
+};
 pub use commodity::{Commodity, Currency, Money};
 pub use engine::{Engine, EngineConfig, EngineCtx};
 pub use error::{BackendErrorKind, Error, Result};
