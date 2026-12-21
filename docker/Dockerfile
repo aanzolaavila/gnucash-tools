@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # Construye libgnucash (sin GUI) y el gnucash-engine-server.
-#   docker build -f docker/Dockerfile -t gnucash-engine-server .
+#   docker build -f docker/Dockerfile -t gnucash-engine-server .          (Rust)
+#   docker build -f docker/Dockerfile --target runtime-cpp -t …-cpp .     (C++)
 
 ARG UBUNTU=24.04
 ARG GNUCASH_VERSION=5.14
@@ -65,9 +66,27 @@ RUN cmake -S /src/app/server -B /build/app -G Ninja \
  && cmake --build /build/app \
  && install -m 0755 /build/app/gnucash-engine-server /usr/local/bin/
 
-# TODO: etapa runtime mínima (solo .so). Por ahora se reutiliza la de build.
-FROM server-build AS runtime
+FROM server-build AS runtime-cpp
 ENV LD_LIBRARY_PATH=/opt/gnucash/lib:/opt/gnucash/lib/gnucash
+VOLUME /data
+EXPOSE 50051
+ENTRYPOINT ["gnucash-engine-server"]
+CMD ["--listen", "0.0.0.0:50051", "--book", "sqlite3:///data/book.gnucash", "--session-mode", "persistent"]
+
+# ------------------------------------------------------------------ servidor Rust
+FROM rust-dev AS rust-build
+COPY Cargo.toml Cargo.lock /work/
+COPY crates /work/crates
+COPY proto /work/proto
+RUN --mount=type=cache,target=/opt/cargo/registry \
+    --mount=type=cache,target=/work/target \
+    cargo build --release --locked -p gnucash-server \
+ && install -m 0755 target/release/gnucash-engine-server /usr/local/bin/
+
+# Etapa final (por defecto). TODO: imagen mínima con solo las .so de runtime.
+FROM libgnucash AS runtime
+ENV LD_LIBRARY_PATH=/opt/gnucash/lib:/opt/gnucash/lib/gnucash
+COPY --from=rust-build /usr/local/bin/gnucash-engine-server /usr/local/bin/
 VOLUME /data
 EXPOSE 50051
 ENTRYPOINT ["gnucash-engine-server"]

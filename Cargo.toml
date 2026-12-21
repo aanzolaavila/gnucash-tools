@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/gnucash-sys", "crates/gnucash"]
+members = ["crates/gnucash-sys", "crates/gnucash", "crates/gnucash-server"]
 
 [workspace.package]
 version = "0.1.0"
