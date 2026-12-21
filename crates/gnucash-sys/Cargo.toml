@@ -1,0 +1,12 @@
+[package]
+name = "gnucash-sys"
+description = "Bindings FFI crudos (bindgen) sobre libgnucash"
+version.workspace = true
+edition = "2021" # código generado por bindgen
+license.workspace = true
+links = "gnc-engine"
+build = "build.rs"
+
+[build-dependencies]
+bindgen = "0.73"
+pkg-config = "0.3"

@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/gnucash-sys"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-2.0-or-later" # se enlaza con libgnucash (GPL)
+rust-version = "1.85"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+# Un panic nunca debe cruzar la frontera FFI con libgnucash.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

@@ -35,7 +35,21 @@ RUN DBD_DIR="/usr/lib/$(gcc -dumpmachine)/dbd" \
  && cmake --install /build/gnucash \
  && rm -rf /build/gnucash
 
-# ------------------------------------------------------------------ servidor
+# ------------------------------------------------------------------ rust-dev
+# Toolchain de Rust sobre libgnucash. Se usa para compilar y testear el
+# workspace (ver scripts/cargo-docker.sh) y como base del build final.
+FROM libgnucash AS rust-dev
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      clang libclang-dev protobuf-compiler curl \
+    && rm -rf /var/lib/apt/lists/*
+ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH \
+    GNUCASH_PREFIX=/opt/gnucash
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal \
+      --default-toolchain stable --component clippy,rustfmt \
+ && cargo install --locked cargo-nextest
+WORKDIR /work
+
+# ------------------------------------------------------------------ servidor (C++, se elimina al llegar a paridad)
 FROM libgnucash AS server-build
 RUN apt-get update && apt-get install -y --no-install-recommends \
       libgrpc++-dev libprotobuf-dev protobuf-compiler protobuf-compiler-grpc \
