@@ -1,5 +1,5 @@
 // Package cli implementa gncctl: un subcomando por servicio del contrato
-// gnucash.v1 (book, account, tx, price).
+// gnucash.v1 (book, account, tx, price, customer, vendor, invoice, payment).
 package cli
 
 import (
@@ -29,12 +29,13 @@ type opts struct {
 	timeout time.Duration
 }
 
-// client agrupa los stubs de los cuatro servicios sobre una conexión.
+// client agrupa los stubs de los servicios sobre una conexión.
 type client struct {
-	book    pb.BookServiceClient
-	account pb.AccountServiceClient
-	tx      pb.TransactionServiceClient
-	price   pb.PriceServiceClient
+	book     pb.BookServiceClient
+	account  pb.AccountServiceClient
+	tx       pb.TransactionServiceClient
+	price    pb.PriceServiceClient
+	business pb.BusinessServiceClient
 }
 
 func Execute() int {
@@ -65,7 +66,8 @@ func newRoot() *cobra.Command {
 	root.PersistentFlags().StringVarP(&o.output, "output", "o", "table", "formato de salida: table | json")
 	root.PersistentFlags().DurationVar(&o.timeout, "timeout", 10*time.Second, "tiempo máximo por operación")
 
-	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o))
+	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o),
+		customerCmd(o), vendorCmd(o), invoiceCmd(o), paymentCmd(o))
 	return root
 }
 
@@ -81,10 +83,11 @@ func run[M proto.Message](o *opts, f func(context.Context, *client) (M, error), 
 	}
 	defer conn.Close()
 	c := &client{
-		book:    pb.NewBookServiceClient(conn),
-		account: pb.NewAccountServiceClient(conn),
-		tx:      pb.NewTransactionServiceClient(conn),
-		price:   pb.NewPriceServiceClient(conn),
+		book:     pb.NewBookServiceClient(conn),
+		account:  pb.NewAccountServiceClient(conn),
+		tx:       pb.NewTransactionServiceClient(conn),
+		price:    pb.NewPriceServiceClient(conn),
+		business: pb.NewBusinessServiceClient(conn),
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), o.timeout)
 	defer cancel()

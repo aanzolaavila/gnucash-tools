@@ -2041,6 +2041,1132 @@ func (x *AddPriceRequest) GetType() string {
 	return ""
 }
 
+// Cliente o proveedor.
+type Party struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Guid     string                 `protobuf:"bytes,1,opt,name=guid,proto3" json:"guid,omitempty"`
+	Id       string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"` // visible, p. ej. "000001"
+	Name     string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Currency string                 `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"` // ISO 4217
+	Notes    string                 `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
+	Email    string                 `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
+	Active   bool                   `protobuf:"varint,7,opt,name=active,proto3" json:"active,omitempty"`
+	// Saldo abierto: lo que nos debe (cliente) o lo que debemos (proveedor).
+	Balance       *Numeric `protobuf:"bytes,8,opt,name=balance,proto3" json:"balance,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Party) Reset() {
+	*x = Party{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Party) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Party) ProtoMessage() {}
+
+func (x *Party) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Party.ProtoReflect.Descriptor instead.
+func (*Party) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *Party) GetGuid() string {
+	if x != nil {
+		return x.Guid
+	}
+	return ""
+}
+
+func (x *Party) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Party) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Party) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *Party) GetNotes() string {
+	if x != nil {
+		return x.Notes
+	}
+	return ""
+}
+
+func (x *Party) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *Party) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *Party) GetBalance() *Numeric {
+	if x != nil {
+		return x.Balance
+	}
+	return nil
+}
+
+type CreatePartyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // vacío = siguiente número del libro
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Currency      string                 `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"` // ISO 4217
+	Notes         string                 `protobuf:"bytes,4,opt,name=notes,proto3" json:"notes,omitempty"`
+	Email         string                 `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePartyRequest) Reset() {
+	*x = CreatePartyRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePartyRequest) ProtoMessage() {}
+
+func (x *CreatePartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePartyRequest.ProtoReflect.Descriptor instead.
+func (*CreatePartyRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *CreatePartyRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CreatePartyRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreatePartyRequest) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *CreatePartyRequest) GetNotes() string {
+	if x != nil {
+		return x.Notes
+	}
+	return ""
+}
+
+func (x *CreatePartyRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type ListPartiesRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	IncludeInactive bool                   `protobuf:"varint,1,opt,name=include_inactive,json=includeInactive,proto3" json:"include_inactive,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListPartiesRequest) Reset() {
+	*x = ListPartiesRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPartiesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPartiesRequest) ProtoMessage() {}
+
+func (x *ListPartiesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPartiesRequest.ProtoReflect.Descriptor instead.
+func (*ListPartiesRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ListPartiesRequest) GetIncludeInactive() bool {
+	if x != nil {
+		return x.IncludeInactive
+	}
+	return false
+}
+
+type ListPartiesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Parties       []*Party               `protobuf:"bytes,1,rep,name=parties,proto3" json:"parties,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPartiesResponse) Reset() {
+	*x = ListPartiesResponse{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPartiesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPartiesResponse) ProtoMessage() {}
+
+func (x *ListPartiesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPartiesResponse.ProtoReflect.Descriptor instead.
+func (*ListPartiesResponse) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ListPartiesResponse) GetParties() []*Party {
+	if x != nil {
+		return x.Parties
+	}
+	return nil
+}
+
+type GetPartyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Guid          string                 `protobuf:"bytes,1,opt,name=guid,proto3" json:"guid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPartyRequest) Reset() {
+	*x = GetPartyRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPartyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPartyRequest) ProtoMessage() {}
+
+func (x *GetPartyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPartyRequest.ProtoReflect.Descriptor instead.
+func (*GetPartyRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetPartyRequest) GetGuid() string {
+	if x != nil {
+		return x.Guid
+	}
+	return ""
+}
+
+type InvoiceEntry struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Guid            string                 `protobuf:"bytes,1,opt,name=guid,proto3" json:"guid,omitempty"`
+	Date            *Date                  `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"`
+	Description     string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Action          string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Quantity        *Numeric               `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Price           *Numeric               `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`
+	AccountGuid     string                 `protobuf:"bytes,7,opt,name=account_guid,json=accountGuid,proto3" json:"account_guid,omitempty"`
+	AccountFullName string                 `protobuf:"bytes,8,opt,name=account_full_name,json=accountFullName,proto3" json:"account_full_name,omitempty"`
+	Value           *Numeric               `protobuf:"bytes,9,opt,name=value,proto3" json:"value,omitempty"` // quantity × price, redondeado como en el documento
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *InvoiceEntry) Reset() {
+	*x = InvoiceEntry{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InvoiceEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InvoiceEntry) ProtoMessage() {}
+
+func (x *InvoiceEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InvoiceEntry.ProtoReflect.Descriptor instead.
+func (*InvoiceEntry) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *InvoiceEntry) GetGuid() string {
+	if x != nil {
+		return x.Guid
+	}
+	return ""
+}
+
+func (x *InvoiceEntry) GetDate() *Date {
+	if x != nil {
+		return x.Date
+	}
+	return nil
+}
+
+func (x *InvoiceEntry) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *InvoiceEntry) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *InvoiceEntry) GetQuantity() *Numeric {
+	if x != nil {
+		return x.Quantity
+	}
+	return nil
+}
+
+func (x *InvoiceEntry) GetPrice() *Numeric {
+	if x != nil {
+		return x.Price
+	}
+	return nil
+}
+
+func (x *InvoiceEntry) GetAccountGuid() string {
+	if x != nil {
+		return x.AccountGuid
+	}
+	return ""
+}
+
+func (x *InvoiceEntry) GetAccountFullName() string {
+	if x != nil {
+		return x.AccountFullName
+	}
+	return ""
+}
+
+func (x *InvoiceEntry) GetValue() *Numeric {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+type Invoice struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Guid                  string                 `protobuf:"bytes,1,opt,name=guid,proto3" json:"guid,omitempty"`
+	Id                    string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Type                  string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"` // "Invoice" | "Bill" | …
+	OwnerGuid             string                 `protobuf:"bytes,4,opt,name=owner_guid,json=ownerGuid,proto3" json:"owner_guid,omitempty"`
+	OwnerName             string                 `protobuf:"bytes,5,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	OwnerIsCustomer       bool                   `protobuf:"varint,6,opt,name=owner_is_customer,json=ownerIsCustomer,proto3" json:"owner_is_customer,omitempty"`
+	Currency              string                 `protobuf:"bytes,7,opt,name=currency,proto3" json:"currency,omitempty"`
+	DateOpened            *Date                  `protobuf:"bytes,8,opt,name=date_opened,json=dateOpened,proto3" json:"date_opened,omitempty"`
+	Notes                 string                 `protobuf:"bytes,9,opt,name=notes,proto3" json:"notes,omitempty"`
+	Entries               []*InvoiceEntry        `protobuf:"bytes,10,rep,name=entries,proto3" json:"entries,omitempty"`
+	Total                 *Numeric               `protobuf:"bytes,11,opt,name=total,proto3" json:"total,omitempty"`
+	Posted                bool                   `protobuf:"varint,12,opt,name=posted,proto3" json:"posted,omitempty"`
+	DatePosted            *Date                  `protobuf:"bytes,13,opt,name=date_posted,json=datePosted,proto3" json:"date_posted,omitempty"`
+	DateDue               *Date                  `protobuf:"bytes,14,opt,name=date_due,json=dateDue,proto3" json:"date_due,omitempty"`
+	PostedAccountGuid     string                 `protobuf:"bytes,15,opt,name=posted_account_guid,json=postedAccountGuid,proto3" json:"posted_account_guid,omitempty"`
+	PostedTransactionGuid string                 `protobuf:"bytes,16,opt,name=posted_transaction_guid,json=postedTransactionGuid,proto3" json:"posted_transaction_guid,omitempty"`
+	BalanceDue            *Numeric               `protobuf:"bytes,17,opt,name=balance_due,json=balanceDue,proto3" json:"balance_due,omitempty"` // solo si está publicada
+	Paid                  bool                   `protobuf:"varint,18,opt,name=paid,proto3" json:"paid,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *Invoice) Reset() {
+	*x = Invoice{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Invoice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Invoice) ProtoMessage() {}
+
+func (x *Invoice) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Invoice.ProtoReflect.Descriptor instead.
+func (*Invoice) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *Invoice) GetGuid() string {
+	if x != nil {
+		return x.Guid
+	}
+	return ""
+}
+
+func (x *Invoice) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Invoice) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Invoice) GetOwnerGuid() string {
+	if x != nil {
+		return x.OwnerGuid
+	}
+	return ""
+}
+
+func (x *Invoice) GetOwnerName() string {
+	if x != nil {
+		return x.OwnerName
+	}
+	return ""
+}
+
+func (x *Invoice) GetOwnerIsCustomer() bool {
+	if x != nil {
+		return x.OwnerIsCustomer
+	}
+	return false
+}
+
+func (x *Invoice) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *Invoice) GetDateOpened() *Date {
+	if x != nil {
+		return x.DateOpened
+	}
+	return nil
+}
+
+func (x *Invoice) GetNotes() string {
+	if x != nil {
+		return x.Notes
+	}
+	return ""
+}
+
+func (x *Invoice) GetEntries() []*InvoiceEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *Invoice) GetTotal() *Numeric {
+	if x != nil {
+		return x.Total
+	}
+	return nil
+}
+
+func (x *Invoice) GetPosted() bool {
+	if x != nil {
+		return x.Posted
+	}
+	return false
+}
+
+func (x *Invoice) GetDatePosted() *Date {
+	if x != nil {
+		return x.DatePosted
+	}
+	return nil
+}
+
+func (x *Invoice) GetDateDue() *Date {
+	if x != nil {
+		return x.DateDue
+	}
+	return nil
+}
+
+func (x *Invoice) GetPostedAccountGuid() string {
+	if x != nil {
+		return x.PostedAccountGuid
+	}
+	return ""
+}
+
+func (x *Invoice) GetPostedTransactionGuid() string {
+	if x != nil {
+		return x.PostedTransactionGuid
+	}
+	return ""
+}
+
+func (x *Invoice) GetBalanceDue() *Numeric {
+	if x != nil {
+		return x.BalanceDue
+	}
+	return nil
+}
+
+func (x *Invoice) GetPaid() bool {
+	if x != nil {
+		return x.Paid
+	}
+	return false
+}
+
+type CreateInvoiceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                // vacío = siguiente número del libro
+	OwnerGuid     string                 `protobuf:"bytes,2,opt,name=owner_guid,json=ownerGuid,proto3" json:"owner_guid,omitempty"` // GUID de un cliente o un proveedor
+	Currency      string                 `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`                    // vacío = la del dueño (debe coincidir)
+	DateOpened    *Date                  `protobuf:"bytes,4,opt,name=date_opened,json=dateOpened,proto3" json:"date_opened,omitempty"`
+	Notes         string                 `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateInvoiceRequest) Reset() {
+	*x = CreateInvoiceRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateInvoiceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateInvoiceRequest) ProtoMessage() {}
+
+func (x *CreateInvoiceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateInvoiceRequest.ProtoReflect.Descriptor instead.
+func (*CreateInvoiceRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *CreateInvoiceRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CreateInvoiceRequest) GetOwnerGuid() string {
+	if x != nil {
+		return x.OwnerGuid
+	}
+	return ""
+}
+
+func (x *CreateInvoiceRequest) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *CreateInvoiceRequest) GetDateOpened() *Date {
+	if x != nil {
+		return x.DateOpened
+	}
+	return nil
+}
+
+func (x *CreateInvoiceRequest) GetNotes() string {
+	if x != nil {
+		return x.Notes
+	}
+	return ""
+}
+
+type AddInvoiceEntryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InvoiceGuid   string                 `protobuf:"bytes,1,opt,name=invoice_guid,json=invoiceGuid,proto3" json:"invoice_guid,omitempty"`
+	Date          *Date                  `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"` // vacío = date_opened de la factura
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Action        string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Quantity      *Numeric               `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"` // > 0
+	Price         *Numeric               `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`       // >= 0
+	Account       *AccountRef            `protobuf:"bytes,7,opt,name=account,proto3" json:"account,omitempty"`   // ingreso (cliente) o gasto (proveedor)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddInvoiceEntryRequest) Reset() {
+	*x = AddInvoiceEntryRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddInvoiceEntryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddInvoiceEntryRequest) ProtoMessage() {}
+
+func (x *AddInvoiceEntryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddInvoiceEntryRequest.ProtoReflect.Descriptor instead.
+func (*AddInvoiceEntryRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *AddInvoiceEntryRequest) GetInvoiceGuid() string {
+	if x != nil {
+		return x.InvoiceGuid
+	}
+	return ""
+}
+
+func (x *AddInvoiceEntryRequest) GetDate() *Date {
+	if x != nil {
+		return x.Date
+	}
+	return nil
+}
+
+func (x *AddInvoiceEntryRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *AddInvoiceEntryRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *AddInvoiceEntryRequest) GetQuantity() *Numeric {
+	if x != nil {
+		return x.Quantity
+	}
+	return nil
+}
+
+func (x *AddInvoiceEntryRequest) GetPrice() *Numeric {
+	if x != nil {
+		return x.Price
+	}
+	return nil
+}
+
+func (x *AddInvoiceEntryRequest) GetAccount() *AccountRef {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+type PostInvoiceRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	InvoiceGuid      string                 `protobuf:"bytes,1,opt,name=invoice_guid,json=invoiceGuid,proto3" json:"invoice_guid,omitempty"`
+	Account          *AccountRef            `protobuf:"bytes,2,opt,name=account,proto3" json:"account,omitempty"` // A/R o A/P en la moneda de la factura
+	PostDate         *Date                  `protobuf:"bytes,3,opt,name=post_date,json=postDate,proto3" json:"post_date,omitempty"`
+	DueDate          *Date                  `protobuf:"bytes,4,opt,name=due_date,json=dueDate,proto3" json:"due_date,omitempty"` // vacío = post_date
+	Memo             string                 `protobuf:"bytes,5,opt,name=memo,proto3" json:"memo,omitempty"`
+	AccumulateSplits bool                   `protobuf:"varint,6,opt,name=accumulate_splits,json=accumulateSplits,proto3" json:"accumulate_splits,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PostInvoiceRequest) Reset() {
+	*x = PostInvoiceRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostInvoiceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostInvoiceRequest) ProtoMessage() {}
+
+func (x *PostInvoiceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostInvoiceRequest.ProtoReflect.Descriptor instead.
+func (*PostInvoiceRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *PostInvoiceRequest) GetInvoiceGuid() string {
+	if x != nil {
+		return x.InvoiceGuid
+	}
+	return ""
+}
+
+func (x *PostInvoiceRequest) GetAccount() *AccountRef {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+func (x *PostInvoiceRequest) GetPostDate() *Date {
+	if x != nil {
+		return x.PostDate
+	}
+	return nil
+}
+
+func (x *PostInvoiceRequest) GetDueDate() *Date {
+	if x != nil {
+		return x.DueDate
+	}
+	return nil
+}
+
+func (x *PostInvoiceRequest) GetMemo() string {
+	if x != nil {
+		return x.Memo
+	}
+	return ""
+}
+
+func (x *PostInvoiceRequest) GetAccumulateSplits() bool {
+	if x != nil {
+		return x.AccumulateSplits
+	}
+	return false
+}
+
+type GetInvoiceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Guid          string                 `protobuf:"bytes,1,opt,name=guid,proto3" json:"guid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInvoiceRequest) Reset() {
+	*x = GetInvoiceRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInvoiceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInvoiceRequest) ProtoMessage() {}
+
+func (x *GetInvoiceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInvoiceRequest.ProtoReflect.Descriptor instead.
+func (*GetInvoiceRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *GetInvoiceRequest) GetGuid() string {
+	if x != nil {
+		return x.Guid
+	}
+	return ""
+}
+
+type ListInvoicesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OwnerGuid     string                 `protobuf:"bytes,1,opt,name=owner_guid,json=ownerGuid,proto3" json:"owner_guid,omitempty"` // opcional: solo de ese dueño
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInvoicesRequest) Reset() {
+	*x = ListInvoicesRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInvoicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInvoicesRequest) ProtoMessage() {}
+
+func (x *ListInvoicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInvoicesRequest.ProtoReflect.Descriptor instead.
+func (*ListInvoicesRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListInvoicesRequest) GetOwnerGuid() string {
+	if x != nil {
+		return x.OwnerGuid
+	}
+	return ""
+}
+
+type ListInvoicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Invoices      []*Invoice             `protobuf:"bytes,1,rep,name=invoices,proto3" json:"invoices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInvoicesResponse) Reset() {
+	*x = ListInvoicesResponse{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInvoicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInvoicesResponse) ProtoMessage() {}
+
+func (x *ListInvoicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInvoicesResponse.ProtoReflect.Descriptor instead.
+func (*ListInvoicesResponse) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *ListInvoicesResponse) GetInvoices() []*Invoice {
+	if x != nil {
+		return x.Invoices
+	}
+	return nil
+}
+
+type ApplyPaymentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	OwnerGuid       string                 `protobuf:"bytes,1,opt,name=owner_guid,json=ownerGuid,proto3" json:"owner_guid,omitempty"`
+	PostedAccount   *AccountRef            `protobuf:"bytes,2,opt,name=posted_account,json=postedAccount,proto3" json:"posted_account,omitempty"`       // A/R o A/P
+	TransferAccount *AccountRef            `protobuf:"bytes,3,opt,name=transfer_account,json=transferAccount,proto3" json:"transfer_account,omitempty"` // banco o caja
+	Amount          *Numeric               `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`                                          // > 0, en la moneda del dueño
+	Date            *Date                  `protobuf:"bytes,5,opt,name=date,proto3" json:"date,omitempty"`
+	Memo            string                 `protobuf:"bytes,6,opt,name=memo,proto3" json:"memo,omitempty"`
+	Num             string                 `protobuf:"bytes,7,opt,name=num,proto3" json:"num,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ApplyPaymentRequest) Reset() {
+	*x = ApplyPaymentRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyPaymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyPaymentRequest) ProtoMessage() {}
+
+func (x *ApplyPaymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyPaymentRequest.ProtoReflect.Descriptor instead.
+func (*ApplyPaymentRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ApplyPaymentRequest) GetOwnerGuid() string {
+	if x != nil {
+		return x.OwnerGuid
+	}
+	return ""
+}
+
+func (x *ApplyPaymentRequest) GetPostedAccount() *AccountRef {
+	if x != nil {
+		return x.PostedAccount
+	}
+	return nil
+}
+
+func (x *ApplyPaymentRequest) GetTransferAccount() *AccountRef {
+	if x != nil {
+		return x.TransferAccount
+	}
+	return nil
+}
+
+func (x *ApplyPaymentRequest) GetAmount() *Numeric {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+func (x *ApplyPaymentRequest) GetDate() *Date {
+	if x != nil {
+		return x.Date
+	}
+	return nil
+}
+
+func (x *ApplyPaymentRequest) GetMemo() string {
+	if x != nil {
+		return x.Memo
+	}
+	return ""
+}
+
+func (x *ApplyPaymentRequest) GetNum() string {
+	if x != nil {
+		return x.Num
+	}
+	return ""
+}
+
+type PaymentResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Transaction   *Transaction           `protobuf:"bytes,1,opt,name=transaction,proto3" json:"transaction,omitempty"`                       // vacío si el motor no creó transacción
+	OwnerBalance  *Numeric               `protobuf:"bytes,2,opt,name=owner_balance,json=ownerBalance,proto3" json:"owner_balance,omitempty"` // saldo abierto después del pago
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaymentResult) Reset() {
+	*x = PaymentResult{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaymentResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaymentResult) ProtoMessage() {}
+
+func (x *PaymentResult) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaymentResult.ProtoReflect.Descriptor instead.
+func (*PaymentResult) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *PaymentResult) GetTransaction() *Transaction {
+	if x != nil {
+		return x.Transaction
+	}
+	return nil
+}
+
+func (x *PaymentResult) GetOwnerBalance() *Numeric {
+	if x != nil {
+		return x.OwnerBalance
+	}
+	return nil
+}
+
 var File_gnucash_v1_gnucash_proto protoreflect.FileDescriptor
 
 const file_gnucash_v1_gnucash_proto_rawDesc = "" +
@@ -2197,7 +3323,105 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\bcurrency\x18\x02 \x01(\tR\bcurrency\x12$\n" +
 	"\x04date\x18\x03 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12)\n" +
 	"\x05value\x18\x04 \x01(\v2\x13.gnucash.v1.NumericR\x05value\x12\x12\n" +
-	"\x04type\x18\x05 \x01(\tR\x04type*\xa6\x03\n" +
+	"\x04type\x18\x05 \x01(\tR\x04type\"\xce\x01\n" +
+	"\x05Party\x12\x12\n" +
+	"\x04guid\x18\x01 \x01(\tR\x04guid\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1a\n" +
+	"\bcurrency\x18\x04 \x01(\tR\bcurrency\x12\x14\n" +
+	"\x05notes\x18\x05 \x01(\tR\x05notes\x12\x14\n" +
+	"\x05email\x18\x06 \x01(\tR\x05email\x12\x16\n" +
+	"\x06active\x18\a \x01(\bR\x06active\x12-\n" +
+	"\abalance\x18\b \x01(\v2\x13.gnucash.v1.NumericR\abalance\"\x80\x01\n" +
+	"\x12CreatePartyRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12\x14\n" +
+	"\x05notes\x18\x04 \x01(\tR\x05notes\x12\x14\n" +
+	"\x05email\x18\x05 \x01(\tR\x05email\"?\n" +
+	"\x12ListPartiesRequest\x12)\n" +
+	"\x10include_inactive\x18\x01 \x01(\bR\x0fincludeInactive\"B\n" +
+	"\x13ListPartiesResponse\x12+\n" +
+	"\aparties\x18\x01 \x03(\v2\x11.gnucash.v1.PartyR\aparties\"%\n" +
+	"\x0fGetPartyRequest\x12\x12\n" +
+	"\x04guid\x18\x01 \x01(\tR\x04guid\"\xd8\x02\n" +
+	"\fInvoiceEntry\x12\x12\n" +
+	"\x04guid\x18\x01 \x01(\tR\x04guid\x12$\n" +
+	"\x04date\x18\x02 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12/\n" +
+	"\bquantity\x18\x05 \x01(\v2\x13.gnucash.v1.NumericR\bquantity\x12)\n" +
+	"\x05price\x18\x06 \x01(\v2\x13.gnucash.v1.NumericR\x05price\x12!\n" +
+	"\faccount_guid\x18\a \x01(\tR\vaccountGuid\x12*\n" +
+	"\x11account_full_name\x18\b \x01(\tR\x0faccountFullName\x12)\n" +
+	"\x05value\x18\t \x01(\v2\x13.gnucash.v1.NumericR\x05value\"\x99\x05\n" +
+	"\aInvoice\x12\x12\n" +
+	"\x04guid\x18\x01 \x01(\tR\x04guid\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1d\n" +
+	"\n" +
+	"owner_guid\x18\x04 \x01(\tR\townerGuid\x12\x1d\n" +
+	"\n" +
+	"owner_name\x18\x05 \x01(\tR\townerName\x12*\n" +
+	"\x11owner_is_customer\x18\x06 \x01(\bR\x0fownerIsCustomer\x12\x1a\n" +
+	"\bcurrency\x18\a \x01(\tR\bcurrency\x121\n" +
+	"\vdate_opened\x18\b \x01(\v2\x10.gnucash.v1.DateR\n" +
+	"dateOpened\x12\x14\n" +
+	"\x05notes\x18\t \x01(\tR\x05notes\x122\n" +
+	"\aentries\x18\n" +
+	" \x03(\v2\x18.gnucash.v1.InvoiceEntryR\aentries\x12)\n" +
+	"\x05total\x18\v \x01(\v2\x13.gnucash.v1.NumericR\x05total\x12\x16\n" +
+	"\x06posted\x18\f \x01(\bR\x06posted\x121\n" +
+	"\vdate_posted\x18\r \x01(\v2\x10.gnucash.v1.DateR\n" +
+	"datePosted\x12+\n" +
+	"\bdate_due\x18\x0e \x01(\v2\x10.gnucash.v1.DateR\adateDue\x12.\n" +
+	"\x13posted_account_guid\x18\x0f \x01(\tR\x11postedAccountGuid\x126\n" +
+	"\x17posted_transaction_guid\x18\x10 \x01(\tR\x15postedTransactionGuid\x124\n" +
+	"\vbalance_due\x18\x11 \x01(\v2\x13.gnucash.v1.NumericR\n" +
+	"balanceDue\x12\x12\n" +
+	"\x04paid\x18\x12 \x01(\bR\x04paid\"\xaa\x01\n" +
+	"\x14CreateInvoiceRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"owner_guid\x18\x02 \x01(\tR\townerGuid\x12\x1a\n" +
+	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x121\n" +
+	"\vdate_opened\x18\x04 \x01(\v2\x10.gnucash.v1.DateR\n" +
+	"dateOpened\x12\x14\n" +
+	"\x05notes\x18\x05 \x01(\tR\x05notes\"\xa9\x02\n" +
+	"\x16AddInvoiceEntryRequest\x12!\n" +
+	"\finvoice_guid\x18\x01 \x01(\tR\vinvoiceGuid\x12$\n" +
+	"\x04date\x18\x02 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12/\n" +
+	"\bquantity\x18\x05 \x01(\v2\x13.gnucash.v1.NumericR\bquantity\x12)\n" +
+	"\x05price\x18\x06 \x01(\v2\x13.gnucash.v1.NumericR\x05price\x120\n" +
+	"\aaccount\x18\a \x01(\v2\x16.gnucash.v1.AccountRefR\aaccount\"\x86\x02\n" +
+	"\x12PostInvoiceRequest\x12!\n" +
+	"\finvoice_guid\x18\x01 \x01(\tR\vinvoiceGuid\x120\n" +
+	"\aaccount\x18\x02 \x01(\v2\x16.gnucash.v1.AccountRefR\aaccount\x12-\n" +
+	"\tpost_date\x18\x03 \x01(\v2\x10.gnucash.v1.DateR\bpostDate\x12+\n" +
+	"\bdue_date\x18\x04 \x01(\v2\x10.gnucash.v1.DateR\adueDate\x12\x12\n" +
+	"\x04memo\x18\x05 \x01(\tR\x04memo\x12+\n" +
+	"\x11accumulate_splits\x18\x06 \x01(\bR\x10accumulateSplits\"'\n" +
+	"\x11GetInvoiceRequest\x12\x12\n" +
+	"\x04guid\x18\x01 \x01(\tR\x04guid\"4\n" +
+	"\x13ListInvoicesRequest\x12\x1d\n" +
+	"\n" +
+	"owner_guid\x18\x01 \x01(\tR\townerGuid\"G\n" +
+	"\x14ListInvoicesResponse\x12/\n" +
+	"\binvoices\x18\x01 \x03(\v2\x13.gnucash.v1.InvoiceR\binvoices\"\xaf\x02\n" +
+	"\x13ApplyPaymentRequest\x12\x1d\n" +
+	"\n" +
+	"owner_guid\x18\x01 \x01(\tR\townerGuid\x12=\n" +
+	"\x0eposted_account\x18\x02 \x01(\v2\x16.gnucash.v1.AccountRefR\rpostedAccount\x12A\n" +
+	"\x10transfer_account\x18\x03 \x01(\v2\x16.gnucash.v1.AccountRefR\x0ftransferAccount\x12+\n" +
+	"\x06amount\x18\x04 \x01(\v2\x13.gnucash.v1.NumericR\x06amount\x12$\n" +
+	"\x04date\x18\x05 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12\x12\n" +
+	"\x04memo\x18\x06 \x01(\tR\x04memo\x12\x10\n" +
+	"\x03num\x18\a \x01(\tR\x03num\"\x84\x01\n" +
+	"\rPaymentResult\x129\n" +
+	"\vtransaction\x18\x01 \x01(\v2\x17.gnucash.v1.TransactionR\vtransaction\x128\n" +
+	"\rowner_balance\x18\x02 \x01(\v2\x13.gnucash.v1.NumericR\fownerBalance*\xa6\x03\n" +
 	"\vAccountType\x12\x1c\n" +
 	"\x18ACCOUNT_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ACCOUNT_TYPE_BANK\x10\x01\x12\x15\n" +
@@ -2232,7 +3456,21 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\x0eGetTransaction\x12!.gnucash.v1.GetTransactionRequest\x1a\x17.gnucash.v1.Transaction\x12`\n" +
 	"\x11DeleteTransaction\x12$.gnucash.v1.DeleteTransactionRequest\x1a%.gnucash.v1.DeleteTransactionResponse2J\n" +
 	"\fPriceService\x12:\n" +
-	"\bAddPrice\x12\x1b.gnucash.v1.AddPriceRequest\x1a\x11.gnucash.v1.Priceb\x06proto3"
+	"\bAddPrice\x12\x1b.gnucash.v1.AddPriceRequest\x1a\x11.gnucash.v1.Price2\xf0\x06\n" +
+	"\x0fBusinessService\x12C\n" +
+	"\x0eCreateCustomer\x12\x1e.gnucash.v1.CreatePartyRequest\x1a\x11.gnucash.v1.Party\x12P\n" +
+	"\rListCustomers\x12\x1e.gnucash.v1.ListPartiesRequest\x1a\x1f.gnucash.v1.ListPartiesResponse\x12=\n" +
+	"\vGetCustomer\x12\x1b.gnucash.v1.GetPartyRequest\x1a\x11.gnucash.v1.Party\x12A\n" +
+	"\fCreateVendor\x12\x1e.gnucash.v1.CreatePartyRequest\x1a\x11.gnucash.v1.Party\x12N\n" +
+	"\vListVendors\x12\x1e.gnucash.v1.ListPartiesRequest\x1a\x1f.gnucash.v1.ListPartiesResponse\x12;\n" +
+	"\tGetVendor\x12\x1b.gnucash.v1.GetPartyRequest\x1a\x11.gnucash.v1.Party\x12F\n" +
+	"\rCreateInvoice\x12 .gnucash.v1.CreateInvoiceRequest\x1a\x13.gnucash.v1.Invoice\x12J\n" +
+	"\x0fAddInvoiceEntry\x12\".gnucash.v1.AddInvoiceEntryRequest\x1a\x13.gnucash.v1.Invoice\x12B\n" +
+	"\vPostInvoice\x12\x1e.gnucash.v1.PostInvoiceRequest\x1a\x13.gnucash.v1.Invoice\x12@\n" +
+	"\n" +
+	"GetInvoice\x12\x1d.gnucash.v1.GetInvoiceRequest\x1a\x13.gnucash.v1.Invoice\x12Q\n" +
+	"\fListInvoices\x12\x1f.gnucash.v1.ListInvoicesRequest\x1a .gnucash.v1.ListInvoicesResponse\x12J\n" +
+	"\fApplyPayment\x12\x1f.gnucash.v1.ApplyPaymentRequest\x1a\x19.gnucash.v1.PaymentResultb\x06proto3"
 
 var (
 	file_gnucash_v1_gnucash_proto_rawDescOnce sync.Once
@@ -2247,7 +3485,7 @@ func file_gnucash_v1_gnucash_proto_rawDescGZIP() []byte {
 }
 
 var file_gnucash_v1_gnucash_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_gnucash_v1_gnucash_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_gnucash_v1_gnucash_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_gnucash_v1_gnucash_proto_goTypes = []any{
 	(AccountType)(0),                        // 0: gnucash.v1.AccountType
 	(*Numeric)(nil),                         // 1: gnucash.v1.Numeric
@@ -2277,6 +3515,21 @@ var file_gnucash_v1_gnucash_proto_goTypes = []any{
 	(*DeleteTransactionResponse)(nil),       // 25: gnucash.v1.DeleteTransactionResponse
 	(*Price)(nil),                           // 26: gnucash.v1.Price
 	(*AddPriceRequest)(nil),                 // 27: gnucash.v1.AddPriceRequest
+	(*Party)(nil),                           // 28: gnucash.v1.Party
+	(*CreatePartyRequest)(nil),              // 29: gnucash.v1.CreatePartyRequest
+	(*ListPartiesRequest)(nil),              // 30: gnucash.v1.ListPartiesRequest
+	(*ListPartiesResponse)(nil),             // 31: gnucash.v1.ListPartiesResponse
+	(*GetPartyRequest)(nil),                 // 32: gnucash.v1.GetPartyRequest
+	(*InvoiceEntry)(nil),                    // 33: gnucash.v1.InvoiceEntry
+	(*Invoice)(nil),                         // 34: gnucash.v1.Invoice
+	(*CreateInvoiceRequest)(nil),            // 35: gnucash.v1.CreateInvoiceRequest
+	(*AddInvoiceEntryRequest)(nil),          // 36: gnucash.v1.AddInvoiceEntryRequest
+	(*PostInvoiceRequest)(nil),              // 37: gnucash.v1.PostInvoiceRequest
+	(*GetInvoiceRequest)(nil),               // 38: gnucash.v1.GetInvoiceRequest
+	(*ListInvoicesRequest)(nil),             // 39: gnucash.v1.ListInvoicesRequest
+	(*ListInvoicesResponse)(nil),            // 40: gnucash.v1.ListInvoicesResponse
+	(*ApplyPaymentRequest)(nil),             // 41: gnucash.v1.ApplyPaymentRequest
+	(*PaymentResult)(nil),                   // 42: gnucash.v1.PaymentResult
 }
 var file_gnucash_v1_gnucash_proto_depIdxs = []int32{
 	0,  // 0: gnucash.v1.Account.type:type_name -> gnucash.v1.AccountType
@@ -2323,33 +3576,84 @@ var file_gnucash_v1_gnucash_proto_depIdxs = []int32{
 	3,  // 41: gnucash.v1.AddPriceRequest.commodity:type_name -> gnucash.v1.CommodityRef
 	2,  // 42: gnucash.v1.AddPriceRequest.date:type_name -> gnucash.v1.Date
 	1,  // 43: gnucash.v1.AddPriceRequest.value:type_name -> gnucash.v1.Numeric
-	5,  // 44: gnucash.v1.BookService.GetBookInfo:input_type -> gnucash.v1.GetBookInfoRequest
-	8,  // 45: gnucash.v1.AccountService.ListAccounts:input_type -> gnucash.v1.ListAccountsRequest
-	10, // 46: gnucash.v1.AccountService.GetAccount:input_type -> gnucash.v1.GetAccountRequest
-	16, // 47: gnucash.v1.AccountService.CreateAccount:input_type -> gnucash.v1.CreateAccountRequest
-	11, // 48: gnucash.v1.AccountService.GetAccountRegister:input_type -> gnucash.v1.GetAccountRegisterRequest
-	14, // 49: gnucash.v1.AccountService.GetBalance:input_type -> gnucash.v1.GetBalanceRequest
-	20, // 50: gnucash.v1.TransactionService.CreateTransaction:input_type -> gnucash.v1.CreateTransactionRequest
-	21, // 51: gnucash.v1.TransactionService.BatchCreateTransactions:input_type -> gnucash.v1.BatchCreateTransactionsRequest
-	23, // 52: gnucash.v1.TransactionService.GetTransaction:input_type -> gnucash.v1.GetTransactionRequest
-	24, // 53: gnucash.v1.TransactionService.DeleteTransaction:input_type -> gnucash.v1.DeleteTransactionRequest
-	27, // 54: gnucash.v1.PriceService.AddPrice:input_type -> gnucash.v1.AddPriceRequest
-	6,  // 55: gnucash.v1.BookService.GetBookInfo:output_type -> gnucash.v1.BookInfo
-	9,  // 56: gnucash.v1.AccountService.ListAccounts:output_type -> gnucash.v1.ListAccountsResponse
-	7,  // 57: gnucash.v1.AccountService.GetAccount:output_type -> gnucash.v1.Account
-	7,  // 58: gnucash.v1.AccountService.CreateAccount:output_type -> gnucash.v1.Account
-	13, // 59: gnucash.v1.AccountService.GetAccountRegister:output_type -> gnucash.v1.AccountRegister
-	15, // 60: gnucash.v1.AccountService.GetBalance:output_type -> gnucash.v1.Balance
-	18, // 61: gnucash.v1.TransactionService.CreateTransaction:output_type -> gnucash.v1.Transaction
-	22, // 62: gnucash.v1.TransactionService.BatchCreateTransactions:output_type -> gnucash.v1.BatchCreateTransactionsResponse
-	18, // 63: gnucash.v1.TransactionService.GetTransaction:output_type -> gnucash.v1.Transaction
-	25, // 64: gnucash.v1.TransactionService.DeleteTransaction:output_type -> gnucash.v1.DeleteTransactionResponse
-	26, // 65: gnucash.v1.PriceService.AddPrice:output_type -> gnucash.v1.Price
-	55, // [55:66] is the sub-list for method output_type
-	44, // [44:55] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	1,  // 44: gnucash.v1.Party.balance:type_name -> gnucash.v1.Numeric
+	28, // 45: gnucash.v1.ListPartiesResponse.parties:type_name -> gnucash.v1.Party
+	2,  // 46: gnucash.v1.InvoiceEntry.date:type_name -> gnucash.v1.Date
+	1,  // 47: gnucash.v1.InvoiceEntry.quantity:type_name -> gnucash.v1.Numeric
+	1,  // 48: gnucash.v1.InvoiceEntry.price:type_name -> gnucash.v1.Numeric
+	1,  // 49: gnucash.v1.InvoiceEntry.value:type_name -> gnucash.v1.Numeric
+	2,  // 50: gnucash.v1.Invoice.date_opened:type_name -> gnucash.v1.Date
+	33, // 51: gnucash.v1.Invoice.entries:type_name -> gnucash.v1.InvoiceEntry
+	1,  // 52: gnucash.v1.Invoice.total:type_name -> gnucash.v1.Numeric
+	2,  // 53: gnucash.v1.Invoice.date_posted:type_name -> gnucash.v1.Date
+	2,  // 54: gnucash.v1.Invoice.date_due:type_name -> gnucash.v1.Date
+	1,  // 55: gnucash.v1.Invoice.balance_due:type_name -> gnucash.v1.Numeric
+	2,  // 56: gnucash.v1.CreateInvoiceRequest.date_opened:type_name -> gnucash.v1.Date
+	2,  // 57: gnucash.v1.AddInvoiceEntryRequest.date:type_name -> gnucash.v1.Date
+	1,  // 58: gnucash.v1.AddInvoiceEntryRequest.quantity:type_name -> gnucash.v1.Numeric
+	1,  // 59: gnucash.v1.AddInvoiceEntryRequest.price:type_name -> gnucash.v1.Numeric
+	4,  // 60: gnucash.v1.AddInvoiceEntryRequest.account:type_name -> gnucash.v1.AccountRef
+	4,  // 61: gnucash.v1.PostInvoiceRequest.account:type_name -> gnucash.v1.AccountRef
+	2,  // 62: gnucash.v1.PostInvoiceRequest.post_date:type_name -> gnucash.v1.Date
+	2,  // 63: gnucash.v1.PostInvoiceRequest.due_date:type_name -> gnucash.v1.Date
+	34, // 64: gnucash.v1.ListInvoicesResponse.invoices:type_name -> gnucash.v1.Invoice
+	4,  // 65: gnucash.v1.ApplyPaymentRequest.posted_account:type_name -> gnucash.v1.AccountRef
+	4,  // 66: gnucash.v1.ApplyPaymentRequest.transfer_account:type_name -> gnucash.v1.AccountRef
+	1,  // 67: gnucash.v1.ApplyPaymentRequest.amount:type_name -> gnucash.v1.Numeric
+	2,  // 68: gnucash.v1.ApplyPaymentRequest.date:type_name -> gnucash.v1.Date
+	18, // 69: gnucash.v1.PaymentResult.transaction:type_name -> gnucash.v1.Transaction
+	1,  // 70: gnucash.v1.PaymentResult.owner_balance:type_name -> gnucash.v1.Numeric
+	5,  // 71: gnucash.v1.BookService.GetBookInfo:input_type -> gnucash.v1.GetBookInfoRequest
+	8,  // 72: gnucash.v1.AccountService.ListAccounts:input_type -> gnucash.v1.ListAccountsRequest
+	10, // 73: gnucash.v1.AccountService.GetAccount:input_type -> gnucash.v1.GetAccountRequest
+	16, // 74: gnucash.v1.AccountService.CreateAccount:input_type -> gnucash.v1.CreateAccountRequest
+	11, // 75: gnucash.v1.AccountService.GetAccountRegister:input_type -> gnucash.v1.GetAccountRegisterRequest
+	14, // 76: gnucash.v1.AccountService.GetBalance:input_type -> gnucash.v1.GetBalanceRequest
+	20, // 77: gnucash.v1.TransactionService.CreateTransaction:input_type -> gnucash.v1.CreateTransactionRequest
+	21, // 78: gnucash.v1.TransactionService.BatchCreateTransactions:input_type -> gnucash.v1.BatchCreateTransactionsRequest
+	23, // 79: gnucash.v1.TransactionService.GetTransaction:input_type -> gnucash.v1.GetTransactionRequest
+	24, // 80: gnucash.v1.TransactionService.DeleteTransaction:input_type -> gnucash.v1.DeleteTransactionRequest
+	27, // 81: gnucash.v1.PriceService.AddPrice:input_type -> gnucash.v1.AddPriceRequest
+	29, // 82: gnucash.v1.BusinessService.CreateCustomer:input_type -> gnucash.v1.CreatePartyRequest
+	30, // 83: gnucash.v1.BusinessService.ListCustomers:input_type -> gnucash.v1.ListPartiesRequest
+	32, // 84: gnucash.v1.BusinessService.GetCustomer:input_type -> gnucash.v1.GetPartyRequest
+	29, // 85: gnucash.v1.BusinessService.CreateVendor:input_type -> gnucash.v1.CreatePartyRequest
+	30, // 86: gnucash.v1.BusinessService.ListVendors:input_type -> gnucash.v1.ListPartiesRequest
+	32, // 87: gnucash.v1.BusinessService.GetVendor:input_type -> gnucash.v1.GetPartyRequest
+	35, // 88: gnucash.v1.BusinessService.CreateInvoice:input_type -> gnucash.v1.CreateInvoiceRequest
+	36, // 89: gnucash.v1.BusinessService.AddInvoiceEntry:input_type -> gnucash.v1.AddInvoiceEntryRequest
+	37, // 90: gnucash.v1.BusinessService.PostInvoice:input_type -> gnucash.v1.PostInvoiceRequest
+	38, // 91: gnucash.v1.BusinessService.GetInvoice:input_type -> gnucash.v1.GetInvoiceRequest
+	39, // 92: gnucash.v1.BusinessService.ListInvoices:input_type -> gnucash.v1.ListInvoicesRequest
+	41, // 93: gnucash.v1.BusinessService.ApplyPayment:input_type -> gnucash.v1.ApplyPaymentRequest
+	6,  // 94: gnucash.v1.BookService.GetBookInfo:output_type -> gnucash.v1.BookInfo
+	9,  // 95: gnucash.v1.AccountService.ListAccounts:output_type -> gnucash.v1.ListAccountsResponse
+	7,  // 96: gnucash.v1.AccountService.GetAccount:output_type -> gnucash.v1.Account
+	7,  // 97: gnucash.v1.AccountService.CreateAccount:output_type -> gnucash.v1.Account
+	13, // 98: gnucash.v1.AccountService.GetAccountRegister:output_type -> gnucash.v1.AccountRegister
+	15, // 99: gnucash.v1.AccountService.GetBalance:output_type -> gnucash.v1.Balance
+	18, // 100: gnucash.v1.TransactionService.CreateTransaction:output_type -> gnucash.v1.Transaction
+	22, // 101: gnucash.v1.TransactionService.BatchCreateTransactions:output_type -> gnucash.v1.BatchCreateTransactionsResponse
+	18, // 102: gnucash.v1.TransactionService.GetTransaction:output_type -> gnucash.v1.Transaction
+	25, // 103: gnucash.v1.TransactionService.DeleteTransaction:output_type -> gnucash.v1.DeleteTransactionResponse
+	26, // 104: gnucash.v1.PriceService.AddPrice:output_type -> gnucash.v1.Price
+	28, // 105: gnucash.v1.BusinessService.CreateCustomer:output_type -> gnucash.v1.Party
+	31, // 106: gnucash.v1.BusinessService.ListCustomers:output_type -> gnucash.v1.ListPartiesResponse
+	28, // 107: gnucash.v1.BusinessService.GetCustomer:output_type -> gnucash.v1.Party
+	28, // 108: gnucash.v1.BusinessService.CreateVendor:output_type -> gnucash.v1.Party
+	31, // 109: gnucash.v1.BusinessService.ListVendors:output_type -> gnucash.v1.ListPartiesResponse
+	28, // 110: gnucash.v1.BusinessService.GetVendor:output_type -> gnucash.v1.Party
+	34, // 111: gnucash.v1.BusinessService.CreateInvoice:output_type -> gnucash.v1.Invoice
+	34, // 112: gnucash.v1.BusinessService.AddInvoiceEntry:output_type -> gnucash.v1.Invoice
+	34, // 113: gnucash.v1.BusinessService.PostInvoice:output_type -> gnucash.v1.Invoice
+	34, // 114: gnucash.v1.BusinessService.GetInvoice:output_type -> gnucash.v1.Invoice
+	40, // 115: gnucash.v1.BusinessService.ListInvoices:output_type -> gnucash.v1.ListInvoicesResponse
+	42, // 116: gnucash.v1.BusinessService.ApplyPayment:output_type -> gnucash.v1.PaymentResult
+	94, // [94:117] is the sub-list for method output_type
+	71, // [71:94] is the sub-list for method input_type
+	71, // [71:71] is the sub-list for extension type_name
+	71, // [71:71] is the sub-list for extension extendee
+	0,  // [0:71] is the sub-list for field type_name
 }
 
 func init() { file_gnucash_v1_gnucash_proto_init() }
@@ -2367,9 +3671,9 @@ func file_gnucash_v1_gnucash_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gnucash_v1_gnucash_proto_rawDesc), len(file_gnucash_v1_gnucash_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   27,
+			NumMessages:   42,
 			NumExtensions: 0,
-			NumServices:   4,
+			NumServices:   5,
 		},
 		GoTypes:           file_gnucash_v1_gnucash_proto_goTypes,
 		DependencyIndexes: file_gnucash_v1_gnucash_proto_depIdxs,
