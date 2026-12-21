@@ -12,10 +12,11 @@ help:            ## Muestra esta ayuda
 build:           ## Construye la imagen con Nix y la carga en Docker
 	scripts/load-image.sh
 
-run:             ## Corre el servidor con el libro en ./data/book.gnucash
+run:             ## Corre el servidor (con --debug) y el libro en ./data/book.gnucash
 	mkdir -p $(DATA)
-	docker run --rm -p $(PORT):50051 -v $(DATA):/data $(IMAGE) \
-	  --listen 0.0.0.0:50051 --book sqlite3:///data/book.gnucash --create-if-missing
+	docker run --rm -p $(PORT):50051 -v $(DATA):/data \
+	  $(if $(OTLP),-e OTEL_EXPORTER_OTLP_ENDPOINT=$(OTLP)) $(IMAGE) \
+	  --listen 0.0.0.0:50051 --book sqlite3:///data/book.gnucash --create-if-missing --debug
 
 test:            ## Tests de integración, doctests y tests del cliente Go
 	scripts/dev.sh cargo nextest run --workspace

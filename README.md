@@ -16,7 +16,7 @@ Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
 ```bash
 make build    # construye la imagen con Nix y la carga en Docker
-make run      # servidor en :50051 con el libro en ./data/book.gnucash
+make run      # servidor en :50051 (con --debug), libro en ./data/book.gnucash
 make test     # tests de integración, doctests y tests del cliente Go
 make lint     # rustfmt, clippy, gofmt y go vet
 make asan     # AddressSanitizer sobre la frontera FFI
@@ -103,9 +103,44 @@ docker run --rm -p 50051:50051 -v "$PWD/data:/data" gnucash-engine-server:0.1.0-
 | `--read-only` | Rechaza toda escritura |
 | `--create-if-missing` | Crea un libro nuevo si no existe |
 | `--account-separator :` | Separador de nombres de cuenta (preferencia de la GUI; por defecto `:`) |
+| `--debug` | Logs detallados: petición y respuesta completas, ciclo de vida de la sesión (`make run` lo activa) |
 
 El servidor tiene *reflection* activada, así que `grpcurl -plaintext
 localhost:50051 list` muestra los servicios.
+
+## Logs y OpenTelemetry
+
+El servidor registra cada RPC, también las consultas, con `tracing`: un span
+con los identificadores de la petición y una línea al terminar.
+
+```text
+INFO CreateAccount{name=Banco type=Bank commodity=USD parent=Activos}: ok elapsed=2.5ms result=account=Activos:Banco guid=6c39…
+INFO ListAccounts{include_hidden=false}: ok elapsed=73µs result=accounts=3
+WARN GetAccount{account=No:Existe}: rejected elapsed=31µs code=NotFound error="account: account 'No:Existe' not found"
+```
+
+- `info`: una línea por acción. `warn`: rechazos de la petición
+  (`InvalidArgument`, `NotFound`, `AlreadyExists`, `FailedPrecondition`).
+  `error`: fallos del servidor.
+- En `info` solo aparecen identificadores (cuentas, GUIDs, moneda, número de
+  splits, descripción), nunca importes ni memos.
+- `--debug` registra además la petición y la respuesta completas, con
+  importes y memos, y lo que hace el motor en su hilo: abrir y cargar el
+  libro, tomar y liberar el lock, persistir, y el tiempo en cola de cada job.
+- `RUST_LOG` (sintaxis de `EnvFilter`) tiene prioridad sobre ambos.
+- Las líneas `* hh:mm:ss WARN <gnc.…>` son el log nativo de GnuCash (C), que
+  va aparte.
+
+**OpenTelemetry.** Con `OTEL_EXPORTER_OTLP_ENDPOINT` definido, las trazas y los
+logs se exportan por OTLP/gRPC; el resto de la configuración usa las variables
+estándar `OTEL_*`. Cada RPC es un span `Server` (`gnucash.v1.AccountService/ListAccounts`)
+con un hijo por operación y el atributo `rpc.grpc.status_code`. Si el cliente
+envía `traceparent` (W3C Trace Context), el servidor continúa su traza, y los
+logs exportados llevan el Trace ID y el Span ID de la petición.
+
+```bash
+make run OTLP=http://host.docker.internal:4317   # collector en el host
+```
 
 ## Prueba de humo
 
