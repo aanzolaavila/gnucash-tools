@@ -96,7 +96,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             svc.clone(),
         ))
         .add_service(pb::transaction_service_server::TransactionServiceServer::new(svc.clone()))
-        .add_service(pb::price_service_server::PriceServiceServer::new(svc.clone()))
+        .add_service(pb::price_service_server::PriceServiceServer::new(
+            svc.clone(),
+        ))
         .add_service(pb::event_service_server::EventServiceServer::new(svc))
         .serve_with_shutdown(args.listen, async move {
             shutdown_signal().await;
