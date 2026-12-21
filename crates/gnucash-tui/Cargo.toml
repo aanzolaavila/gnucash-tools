@@ -1,0 +1,26 @@
+[package]
+name = "gnucash-tui"
+description = "TUI estilo GnuCash, cliente gRPC del gnucash-engine-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "gnucash-tui"
+path = "src/main.rs"
+
+# Solo cliente gRPC: no enlaza libgnucash.
+[dependencies]
+tonic = "0.14"
+tonic-prost = "0.14"
+prost = "0.14"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+clap = { version = "4", features = ["derive"] }
+ratatui = "0.29"
+
+[build-dependencies]
+tonic-prost-build = "0.14"
+
+[lints]
+workspace = true
