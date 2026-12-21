@@ -112,6 +112,64 @@ func (AccountType) EnumDescriptor() ([]byte, []int) {
 	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{0}
 }
 
+type EventType int32
+
+const (
+	EventType_EVENT_TYPE_UNSPECIFIED EventType = 0
+	EventType_EVENT_TYPE_CREATE      EventType = 1
+	EventType_EVENT_TYPE_MODIFY      EventType = 2
+	EventType_EVENT_TYPE_DESTROY     EventType = 3
+	EventType_EVENT_TYPE_ADD         EventType = 4 // p. ej. un split agregado a una cuenta
+	EventType_EVENT_TYPE_REMOVE      EventType = 5
+)
+
+// Enum value maps for EventType.
+var (
+	EventType_name = map[int32]string{
+		0: "EVENT_TYPE_UNSPECIFIED",
+		1: "EVENT_TYPE_CREATE",
+		2: "EVENT_TYPE_MODIFY",
+		3: "EVENT_TYPE_DESTROY",
+		4: "EVENT_TYPE_ADD",
+		5: "EVENT_TYPE_REMOVE",
+	}
+	EventType_value = map[string]int32{
+		"EVENT_TYPE_UNSPECIFIED": 0,
+		"EVENT_TYPE_CREATE":      1,
+		"EVENT_TYPE_MODIFY":      2,
+		"EVENT_TYPE_DESTROY":     3,
+		"EVENT_TYPE_ADD":         4,
+		"EVENT_TYPE_REMOVE":      5,
+	}
+)
+
+func (x EventType) Enum() *EventType {
+	p := new(EventType)
+	*p = x
+	return p
+}
+
+func (x EventType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EventType) Descriptor() protoreflect.EnumDescriptor {
+	return file_gnucash_v1_gnucash_proto_enumTypes[1].Descriptor()
+}
+
+func (EventType) Type() protoreflect.EnumType {
+	return &file_gnucash_v1_gnucash_proto_enumTypes[1]
+}
+
+func (x EventType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EventType.Descriptor instead.
+func (EventType) EnumDescriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{1}
+}
+
 // Número racional exacto (gnc_numeric). denom > 0. Nunca usar float.
 // Ej.: 12.34 USD = {num: 1234, denom: 100}.
 type Numeric struct {
@@ -2041,6 +2099,112 @@ func (x *AddPriceRequest) GetType() string {
 	return ""
 }
 
+type WatchEventsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Tipos de entidad a recibir (e_type de QOF: "Trans", "Account", "Split",
+	// "Price", "Commodity"…). Vacío = todos.
+	EntityTypes   []string `protobuf:"bytes,1,rep,name=entity_types,json=entityTypes,proto3" json:"entity_types,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchEventsRequest) Reset() {
+	*x = WatchEventsRequest{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchEventsRequest) ProtoMessage() {}
+
+func (x *WatchEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchEventsRequest.ProtoReflect.Descriptor instead.
+func (*WatchEventsRequest) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *WatchEventsRequest) GetEntityTypes() []string {
+	if x != nil {
+		return x.EntityTypes
+	}
+	return nil
+}
+
+type Event struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EntityType    string                 `protobuf:"bytes,1,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	Guid          string                 `protobuf:"bytes,2,opt,name=guid,proto3" json:"guid,omitempty"`
+	Type          EventType              `protobuf:"varint,3,opt,name=type,proto3,enum=gnucash.v1.EventType" json:"type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Event) Reset() {
+	*x = Event{}
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Event) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Event) ProtoMessage() {}
+
+func (x *Event) ProtoReflect() protoreflect.Message {
+	mi := &file_gnucash_v1_gnucash_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Event.ProtoReflect.Descriptor instead.
+func (*Event) Descriptor() ([]byte, []int) {
+	return file_gnucash_v1_gnucash_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *Event) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *Event) GetGuid() string {
+	if x != nil {
+		return x.Guid
+	}
+	return ""
+}
+
+func (x *Event) GetType() EventType {
+	if x != nil {
+		return x.Type
+	}
+	return EventType_EVENT_TYPE_UNSPECIFIED
+}
+
 var File_gnucash_v1_gnucash_proto protoreflect.FileDescriptor
 
 const file_gnucash_v1_gnucash_proto_rawDesc = "" +
@@ -2197,7 +2361,14 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\bcurrency\x18\x02 \x01(\tR\bcurrency\x12$\n" +
 	"\x04date\x18\x03 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12)\n" +
 	"\x05value\x18\x04 \x01(\v2\x13.gnucash.v1.NumericR\x05value\x12\x12\n" +
-	"\x04type\x18\x05 \x01(\tR\x04type*\xa6\x03\n" +
+	"\x04type\x18\x05 \x01(\tR\x04type\"7\n" +
+	"\x12WatchEventsRequest\x12!\n" +
+	"\fentity_types\x18\x01 \x03(\tR\ventityTypes\"g\n" +
+	"\x05Event\x12\x1f\n" +
+	"\ventity_type\x18\x01 \x01(\tR\n" +
+	"entityType\x12\x12\n" +
+	"\x04guid\x18\x02 \x01(\tR\x04guid\x12)\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x15.gnucash.v1.EventTypeR\x04type*\xa6\x03\n" +
 	"\vAccountType\x12\x1c\n" +
 	"\x18ACCOUNT_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ACCOUNT_TYPE_BANK\x10\x01\x12\x15\n" +
@@ -2215,7 +2386,14 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\x17ACCOUNT_TYPE_RECEIVABLE\x10\f\x12\x18\n" +
 	"\x14ACCOUNT_TYPE_PAYABLE\x10\r\x12\x15\n" +
 	"\x11ACCOUNT_TYPE_ROOT\x10\x0e\x12\x18\n" +
-	"\x14ACCOUNT_TYPE_TRADING\x10\x0f2R\n" +
+	"\x14ACCOUNT_TYPE_TRADING\x10\x0f*\x98\x01\n" +
+	"\tEventType\x12\x1a\n" +
+	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11EVENT_TYPE_CREATE\x10\x01\x12\x15\n" +
+	"\x11EVENT_TYPE_MODIFY\x10\x02\x12\x16\n" +
+	"\x12EVENT_TYPE_DESTROY\x10\x03\x12\x12\n" +
+	"\x0eEVENT_TYPE_ADD\x10\x04\x12\x15\n" +
+	"\x11EVENT_TYPE_REMOVE\x10\x052R\n" +
 	"\vBookService\x12C\n" +
 	"\vGetBookInfo\x12\x1e.gnucash.v1.GetBookInfoRequest\x1a\x14.gnucash.v1.BookInfo2\x89\x03\n" +
 	"\x0eAccountService\x12Q\n" +
@@ -2232,7 +2410,9 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\x0eGetTransaction\x12!.gnucash.v1.GetTransactionRequest\x1a\x17.gnucash.v1.Transaction\x12`\n" +
 	"\x11DeleteTransaction\x12$.gnucash.v1.DeleteTransactionRequest\x1a%.gnucash.v1.DeleteTransactionResponse2J\n" +
 	"\fPriceService\x12:\n" +
-	"\bAddPrice\x12\x1b.gnucash.v1.AddPriceRequest\x1a\x11.gnucash.v1.Priceb\x06proto3"
+	"\bAddPrice\x12\x1b.gnucash.v1.AddPriceRequest\x1a\x11.gnucash.v1.Price2R\n" +
+	"\fEventService\x12B\n" +
+	"\vWatchEvents\x12\x1e.gnucash.v1.WatchEventsRequest\x1a\x11.gnucash.v1.Event0\x01b\x06proto3"
 
 var (
 	file_gnucash_v1_gnucash_proto_rawDescOnce sync.Once
@@ -2246,110 +2426,116 @@ func file_gnucash_v1_gnucash_proto_rawDescGZIP() []byte {
 	return file_gnucash_v1_gnucash_proto_rawDescData
 }
 
-var file_gnucash_v1_gnucash_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_gnucash_v1_gnucash_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_gnucash_v1_gnucash_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_gnucash_v1_gnucash_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_gnucash_v1_gnucash_proto_goTypes = []any{
 	(AccountType)(0),                        // 0: gnucash.v1.AccountType
-	(*Numeric)(nil),                         // 1: gnucash.v1.Numeric
-	(*Date)(nil),                            // 2: gnucash.v1.Date
-	(*CommodityRef)(nil),                    // 3: gnucash.v1.CommodityRef
-	(*AccountRef)(nil),                      // 4: gnucash.v1.AccountRef
-	(*GetBookInfoRequest)(nil),              // 5: gnucash.v1.GetBookInfoRequest
-	(*BookInfo)(nil),                        // 6: gnucash.v1.BookInfo
-	(*Account)(nil),                         // 7: gnucash.v1.Account
-	(*ListAccountsRequest)(nil),             // 8: gnucash.v1.ListAccountsRequest
-	(*ListAccountsResponse)(nil),            // 9: gnucash.v1.ListAccountsResponse
-	(*GetAccountRequest)(nil),               // 10: gnucash.v1.GetAccountRequest
-	(*GetAccountRegisterRequest)(nil),       // 11: gnucash.v1.GetAccountRegisterRequest
-	(*RegisterEntry)(nil),                   // 12: gnucash.v1.RegisterEntry
-	(*AccountRegister)(nil),                 // 13: gnucash.v1.AccountRegister
-	(*GetBalanceRequest)(nil),               // 14: gnucash.v1.GetBalanceRequest
-	(*Balance)(nil),                         // 15: gnucash.v1.Balance
-	(*CreateAccountRequest)(nil),            // 16: gnucash.v1.CreateAccountRequest
-	(*Split)(nil),                           // 17: gnucash.v1.Split
-	(*Transaction)(nil),                     // 18: gnucash.v1.Transaction
-	(*SplitInput)(nil),                      // 19: gnucash.v1.SplitInput
-	(*CreateTransactionRequest)(nil),        // 20: gnucash.v1.CreateTransactionRequest
-	(*BatchCreateTransactionsRequest)(nil),  // 21: gnucash.v1.BatchCreateTransactionsRequest
-	(*BatchCreateTransactionsResponse)(nil), // 22: gnucash.v1.BatchCreateTransactionsResponse
-	(*GetTransactionRequest)(nil),           // 23: gnucash.v1.GetTransactionRequest
-	(*DeleteTransactionRequest)(nil),        // 24: gnucash.v1.DeleteTransactionRequest
-	(*DeleteTransactionResponse)(nil),       // 25: gnucash.v1.DeleteTransactionResponse
-	(*Price)(nil),                           // 26: gnucash.v1.Price
-	(*AddPriceRequest)(nil),                 // 27: gnucash.v1.AddPriceRequest
+	(EventType)(0),                          // 1: gnucash.v1.EventType
+	(*Numeric)(nil),                         // 2: gnucash.v1.Numeric
+	(*Date)(nil),                            // 3: gnucash.v1.Date
+	(*CommodityRef)(nil),                    // 4: gnucash.v1.CommodityRef
+	(*AccountRef)(nil),                      // 5: gnucash.v1.AccountRef
+	(*GetBookInfoRequest)(nil),              // 6: gnucash.v1.GetBookInfoRequest
+	(*BookInfo)(nil),                        // 7: gnucash.v1.BookInfo
+	(*Account)(nil),                         // 8: gnucash.v1.Account
+	(*ListAccountsRequest)(nil),             // 9: gnucash.v1.ListAccountsRequest
+	(*ListAccountsResponse)(nil),            // 10: gnucash.v1.ListAccountsResponse
+	(*GetAccountRequest)(nil),               // 11: gnucash.v1.GetAccountRequest
+	(*GetAccountRegisterRequest)(nil),       // 12: gnucash.v1.GetAccountRegisterRequest
+	(*RegisterEntry)(nil),                   // 13: gnucash.v1.RegisterEntry
+	(*AccountRegister)(nil),                 // 14: gnucash.v1.AccountRegister
+	(*GetBalanceRequest)(nil),               // 15: gnucash.v1.GetBalanceRequest
+	(*Balance)(nil),                         // 16: gnucash.v1.Balance
+	(*CreateAccountRequest)(nil),            // 17: gnucash.v1.CreateAccountRequest
+	(*Split)(nil),                           // 18: gnucash.v1.Split
+	(*Transaction)(nil),                     // 19: gnucash.v1.Transaction
+	(*SplitInput)(nil),                      // 20: gnucash.v1.SplitInput
+	(*CreateTransactionRequest)(nil),        // 21: gnucash.v1.CreateTransactionRequest
+	(*BatchCreateTransactionsRequest)(nil),  // 22: gnucash.v1.BatchCreateTransactionsRequest
+	(*BatchCreateTransactionsResponse)(nil), // 23: gnucash.v1.BatchCreateTransactionsResponse
+	(*GetTransactionRequest)(nil),           // 24: gnucash.v1.GetTransactionRequest
+	(*DeleteTransactionRequest)(nil),        // 25: gnucash.v1.DeleteTransactionRequest
+	(*DeleteTransactionResponse)(nil),       // 26: gnucash.v1.DeleteTransactionResponse
+	(*Price)(nil),                           // 27: gnucash.v1.Price
+	(*AddPriceRequest)(nil),                 // 28: gnucash.v1.AddPriceRequest
+	(*WatchEventsRequest)(nil),              // 29: gnucash.v1.WatchEventsRequest
+	(*Event)(nil),                           // 30: gnucash.v1.Event
 }
 var file_gnucash_v1_gnucash_proto_depIdxs = []int32{
 	0,  // 0: gnucash.v1.Account.type:type_name -> gnucash.v1.AccountType
-	3,  // 1: gnucash.v1.Account.commodity:type_name -> gnucash.v1.CommodityRef
-	1,  // 2: gnucash.v1.Account.balance:type_name -> gnucash.v1.Numeric
-	1,  // 3: gnucash.v1.Account.total_balance:type_name -> gnucash.v1.Numeric
-	7,  // 4: gnucash.v1.ListAccountsResponse.accounts:type_name -> gnucash.v1.Account
-	4,  // 5: gnucash.v1.GetAccountRequest.account:type_name -> gnucash.v1.AccountRef
-	4,  // 6: gnucash.v1.GetAccountRegisterRequest.account:type_name -> gnucash.v1.AccountRef
-	2,  // 7: gnucash.v1.GetAccountRegisterRequest.from_date:type_name -> gnucash.v1.Date
-	2,  // 8: gnucash.v1.GetAccountRegisterRequest.to_date:type_name -> gnucash.v1.Date
-	2,  // 9: gnucash.v1.RegisterEntry.post_date:type_name -> gnucash.v1.Date
-	1,  // 10: gnucash.v1.RegisterEntry.amount:type_name -> gnucash.v1.Numeric
-	1,  // 11: gnucash.v1.RegisterEntry.value:type_name -> gnucash.v1.Numeric
-	1,  // 12: gnucash.v1.RegisterEntry.balance:type_name -> gnucash.v1.Numeric
-	7,  // 13: gnucash.v1.AccountRegister.account:type_name -> gnucash.v1.Account
-	1,  // 14: gnucash.v1.AccountRegister.opening_balance:type_name -> gnucash.v1.Numeric
-	12, // 15: gnucash.v1.AccountRegister.entries:type_name -> gnucash.v1.RegisterEntry
-	1,  // 16: gnucash.v1.AccountRegister.closing_balance:type_name -> gnucash.v1.Numeric
-	4,  // 17: gnucash.v1.GetBalanceRequest.account:type_name -> gnucash.v1.AccountRef
-	2,  // 18: gnucash.v1.GetBalanceRequest.as_of:type_name -> gnucash.v1.Date
-	3,  // 19: gnucash.v1.Balance.commodity:type_name -> gnucash.v1.CommodityRef
-	2,  // 20: gnucash.v1.Balance.as_of:type_name -> gnucash.v1.Date
-	1,  // 21: gnucash.v1.Balance.balance:type_name -> gnucash.v1.Numeric
-	1,  // 22: gnucash.v1.Balance.cleared:type_name -> gnucash.v1.Numeric
-	1,  // 23: gnucash.v1.Balance.reconciled:type_name -> gnucash.v1.Numeric
+	4,  // 1: gnucash.v1.Account.commodity:type_name -> gnucash.v1.CommodityRef
+	2,  // 2: gnucash.v1.Account.balance:type_name -> gnucash.v1.Numeric
+	2,  // 3: gnucash.v1.Account.total_balance:type_name -> gnucash.v1.Numeric
+	8,  // 4: gnucash.v1.ListAccountsResponse.accounts:type_name -> gnucash.v1.Account
+	5,  // 5: gnucash.v1.GetAccountRequest.account:type_name -> gnucash.v1.AccountRef
+	5,  // 6: gnucash.v1.GetAccountRegisterRequest.account:type_name -> gnucash.v1.AccountRef
+	3,  // 7: gnucash.v1.GetAccountRegisterRequest.from_date:type_name -> gnucash.v1.Date
+	3,  // 8: gnucash.v1.GetAccountRegisterRequest.to_date:type_name -> gnucash.v1.Date
+	3,  // 9: gnucash.v1.RegisterEntry.post_date:type_name -> gnucash.v1.Date
+	2,  // 10: gnucash.v1.RegisterEntry.amount:type_name -> gnucash.v1.Numeric
+	2,  // 11: gnucash.v1.RegisterEntry.value:type_name -> gnucash.v1.Numeric
+	2,  // 12: gnucash.v1.RegisterEntry.balance:type_name -> gnucash.v1.Numeric
+	8,  // 13: gnucash.v1.AccountRegister.account:type_name -> gnucash.v1.Account
+	2,  // 14: gnucash.v1.AccountRegister.opening_balance:type_name -> gnucash.v1.Numeric
+	13, // 15: gnucash.v1.AccountRegister.entries:type_name -> gnucash.v1.RegisterEntry
+	2,  // 16: gnucash.v1.AccountRegister.closing_balance:type_name -> gnucash.v1.Numeric
+	5,  // 17: gnucash.v1.GetBalanceRequest.account:type_name -> gnucash.v1.AccountRef
+	3,  // 18: gnucash.v1.GetBalanceRequest.as_of:type_name -> gnucash.v1.Date
+	4,  // 19: gnucash.v1.Balance.commodity:type_name -> gnucash.v1.CommodityRef
+	3,  // 20: gnucash.v1.Balance.as_of:type_name -> gnucash.v1.Date
+	2,  // 21: gnucash.v1.Balance.balance:type_name -> gnucash.v1.Numeric
+	2,  // 22: gnucash.v1.Balance.cleared:type_name -> gnucash.v1.Numeric
+	2,  // 23: gnucash.v1.Balance.reconciled:type_name -> gnucash.v1.Numeric
 	0,  // 24: gnucash.v1.CreateAccountRequest.type:type_name -> gnucash.v1.AccountType
-	3,  // 25: gnucash.v1.CreateAccountRequest.commodity:type_name -> gnucash.v1.CommodityRef
-	4,  // 26: gnucash.v1.CreateAccountRequest.parent:type_name -> gnucash.v1.AccountRef
-	1,  // 27: gnucash.v1.Split.value:type_name -> gnucash.v1.Numeric
-	1,  // 28: gnucash.v1.Split.amount:type_name -> gnucash.v1.Numeric
-	2,  // 29: gnucash.v1.Transaction.post_date:type_name -> gnucash.v1.Date
-	17, // 30: gnucash.v1.Transaction.splits:type_name -> gnucash.v1.Split
-	4,  // 31: gnucash.v1.SplitInput.account:type_name -> gnucash.v1.AccountRef
-	1,  // 32: gnucash.v1.SplitInput.value:type_name -> gnucash.v1.Numeric
-	1,  // 33: gnucash.v1.SplitInput.amount:type_name -> gnucash.v1.Numeric
-	2,  // 34: gnucash.v1.CreateTransactionRequest.post_date:type_name -> gnucash.v1.Date
-	19, // 35: gnucash.v1.CreateTransactionRequest.splits:type_name -> gnucash.v1.SplitInput
-	20, // 36: gnucash.v1.BatchCreateTransactionsRequest.transactions:type_name -> gnucash.v1.CreateTransactionRequest
-	18, // 37: gnucash.v1.BatchCreateTransactionsResponse.transactions:type_name -> gnucash.v1.Transaction
-	3,  // 38: gnucash.v1.Price.commodity:type_name -> gnucash.v1.CommodityRef
-	2,  // 39: gnucash.v1.Price.date:type_name -> gnucash.v1.Date
-	1,  // 40: gnucash.v1.Price.value:type_name -> gnucash.v1.Numeric
-	3,  // 41: gnucash.v1.AddPriceRequest.commodity:type_name -> gnucash.v1.CommodityRef
-	2,  // 42: gnucash.v1.AddPriceRequest.date:type_name -> gnucash.v1.Date
-	1,  // 43: gnucash.v1.AddPriceRequest.value:type_name -> gnucash.v1.Numeric
-	5,  // 44: gnucash.v1.BookService.GetBookInfo:input_type -> gnucash.v1.GetBookInfoRequest
-	8,  // 45: gnucash.v1.AccountService.ListAccounts:input_type -> gnucash.v1.ListAccountsRequest
-	10, // 46: gnucash.v1.AccountService.GetAccount:input_type -> gnucash.v1.GetAccountRequest
-	16, // 47: gnucash.v1.AccountService.CreateAccount:input_type -> gnucash.v1.CreateAccountRequest
-	11, // 48: gnucash.v1.AccountService.GetAccountRegister:input_type -> gnucash.v1.GetAccountRegisterRequest
-	14, // 49: gnucash.v1.AccountService.GetBalance:input_type -> gnucash.v1.GetBalanceRequest
-	20, // 50: gnucash.v1.TransactionService.CreateTransaction:input_type -> gnucash.v1.CreateTransactionRequest
-	21, // 51: gnucash.v1.TransactionService.BatchCreateTransactions:input_type -> gnucash.v1.BatchCreateTransactionsRequest
-	23, // 52: gnucash.v1.TransactionService.GetTransaction:input_type -> gnucash.v1.GetTransactionRequest
-	24, // 53: gnucash.v1.TransactionService.DeleteTransaction:input_type -> gnucash.v1.DeleteTransactionRequest
-	27, // 54: gnucash.v1.PriceService.AddPrice:input_type -> gnucash.v1.AddPriceRequest
-	6,  // 55: gnucash.v1.BookService.GetBookInfo:output_type -> gnucash.v1.BookInfo
-	9,  // 56: gnucash.v1.AccountService.ListAccounts:output_type -> gnucash.v1.ListAccountsResponse
-	7,  // 57: gnucash.v1.AccountService.GetAccount:output_type -> gnucash.v1.Account
-	7,  // 58: gnucash.v1.AccountService.CreateAccount:output_type -> gnucash.v1.Account
-	13, // 59: gnucash.v1.AccountService.GetAccountRegister:output_type -> gnucash.v1.AccountRegister
-	15, // 60: gnucash.v1.AccountService.GetBalance:output_type -> gnucash.v1.Balance
-	18, // 61: gnucash.v1.TransactionService.CreateTransaction:output_type -> gnucash.v1.Transaction
-	22, // 62: gnucash.v1.TransactionService.BatchCreateTransactions:output_type -> gnucash.v1.BatchCreateTransactionsResponse
-	18, // 63: gnucash.v1.TransactionService.GetTransaction:output_type -> gnucash.v1.Transaction
-	25, // 64: gnucash.v1.TransactionService.DeleteTransaction:output_type -> gnucash.v1.DeleteTransactionResponse
-	26, // 65: gnucash.v1.PriceService.AddPrice:output_type -> gnucash.v1.Price
-	55, // [55:66] is the sub-list for method output_type
-	44, // [44:55] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	4,  // 25: gnucash.v1.CreateAccountRequest.commodity:type_name -> gnucash.v1.CommodityRef
+	5,  // 26: gnucash.v1.CreateAccountRequest.parent:type_name -> gnucash.v1.AccountRef
+	2,  // 27: gnucash.v1.Split.value:type_name -> gnucash.v1.Numeric
+	2,  // 28: gnucash.v1.Split.amount:type_name -> gnucash.v1.Numeric
+	3,  // 29: gnucash.v1.Transaction.post_date:type_name -> gnucash.v1.Date
+	18, // 30: gnucash.v1.Transaction.splits:type_name -> gnucash.v1.Split
+	5,  // 31: gnucash.v1.SplitInput.account:type_name -> gnucash.v1.AccountRef
+	2,  // 32: gnucash.v1.SplitInput.value:type_name -> gnucash.v1.Numeric
+	2,  // 33: gnucash.v1.SplitInput.amount:type_name -> gnucash.v1.Numeric
+	3,  // 34: gnucash.v1.CreateTransactionRequest.post_date:type_name -> gnucash.v1.Date
+	20, // 35: gnucash.v1.CreateTransactionRequest.splits:type_name -> gnucash.v1.SplitInput
+	21, // 36: gnucash.v1.BatchCreateTransactionsRequest.transactions:type_name -> gnucash.v1.CreateTransactionRequest
+	19, // 37: gnucash.v1.BatchCreateTransactionsResponse.transactions:type_name -> gnucash.v1.Transaction
+	4,  // 38: gnucash.v1.Price.commodity:type_name -> gnucash.v1.CommodityRef
+	3,  // 39: gnucash.v1.Price.date:type_name -> gnucash.v1.Date
+	2,  // 40: gnucash.v1.Price.value:type_name -> gnucash.v1.Numeric
+	4,  // 41: gnucash.v1.AddPriceRequest.commodity:type_name -> gnucash.v1.CommodityRef
+	3,  // 42: gnucash.v1.AddPriceRequest.date:type_name -> gnucash.v1.Date
+	2,  // 43: gnucash.v1.AddPriceRequest.value:type_name -> gnucash.v1.Numeric
+	1,  // 44: gnucash.v1.Event.type:type_name -> gnucash.v1.EventType
+	6,  // 45: gnucash.v1.BookService.GetBookInfo:input_type -> gnucash.v1.GetBookInfoRequest
+	9,  // 46: gnucash.v1.AccountService.ListAccounts:input_type -> gnucash.v1.ListAccountsRequest
+	11, // 47: gnucash.v1.AccountService.GetAccount:input_type -> gnucash.v1.GetAccountRequest
+	17, // 48: gnucash.v1.AccountService.CreateAccount:input_type -> gnucash.v1.CreateAccountRequest
+	12, // 49: gnucash.v1.AccountService.GetAccountRegister:input_type -> gnucash.v1.GetAccountRegisterRequest
+	15, // 50: gnucash.v1.AccountService.GetBalance:input_type -> gnucash.v1.GetBalanceRequest
+	21, // 51: gnucash.v1.TransactionService.CreateTransaction:input_type -> gnucash.v1.CreateTransactionRequest
+	22, // 52: gnucash.v1.TransactionService.BatchCreateTransactions:input_type -> gnucash.v1.BatchCreateTransactionsRequest
+	24, // 53: gnucash.v1.TransactionService.GetTransaction:input_type -> gnucash.v1.GetTransactionRequest
+	25, // 54: gnucash.v1.TransactionService.DeleteTransaction:input_type -> gnucash.v1.DeleteTransactionRequest
+	28, // 55: gnucash.v1.PriceService.AddPrice:input_type -> gnucash.v1.AddPriceRequest
+	29, // 56: gnucash.v1.EventService.WatchEvents:input_type -> gnucash.v1.WatchEventsRequest
+	7,  // 57: gnucash.v1.BookService.GetBookInfo:output_type -> gnucash.v1.BookInfo
+	10, // 58: gnucash.v1.AccountService.ListAccounts:output_type -> gnucash.v1.ListAccountsResponse
+	8,  // 59: gnucash.v1.AccountService.GetAccount:output_type -> gnucash.v1.Account
+	8,  // 60: gnucash.v1.AccountService.CreateAccount:output_type -> gnucash.v1.Account
+	14, // 61: gnucash.v1.AccountService.GetAccountRegister:output_type -> gnucash.v1.AccountRegister
+	16, // 62: gnucash.v1.AccountService.GetBalance:output_type -> gnucash.v1.Balance
+	19, // 63: gnucash.v1.TransactionService.CreateTransaction:output_type -> gnucash.v1.Transaction
+	23, // 64: gnucash.v1.TransactionService.BatchCreateTransactions:output_type -> gnucash.v1.BatchCreateTransactionsResponse
+	19, // 65: gnucash.v1.TransactionService.GetTransaction:output_type -> gnucash.v1.Transaction
+	26, // 66: gnucash.v1.TransactionService.DeleteTransaction:output_type -> gnucash.v1.DeleteTransactionResponse
+	27, // 67: gnucash.v1.PriceService.AddPrice:output_type -> gnucash.v1.Price
+	30, // 68: gnucash.v1.EventService.WatchEvents:output_type -> gnucash.v1.Event
+	57, // [57:69] is the sub-list for method output_type
+	45, // [45:57] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_gnucash_v1_gnucash_proto_init() }
@@ -2366,10 +2552,10 @@ func file_gnucash_v1_gnucash_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gnucash_v1_gnucash_proto_rawDesc), len(file_gnucash_v1_gnucash_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   27,
+			NumEnums:      2,
+			NumMessages:   29,
 			NumExtensions: 0,
-			NumServices:   4,
+			NumServices:   5,
 		},
 		GoTypes:           file_gnucash_v1_gnucash_proto_goTypes,
 		DependencyIndexes: file_gnucash_v1_gnucash_proto_depIdxs,

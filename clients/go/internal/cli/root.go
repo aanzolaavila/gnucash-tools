@@ -1,5 +1,5 @@
 // Package cli implementa gncctl: un subcomando por servicio del contrato
-// gnucash.v1 (book, account, tx, price).
+// gnucash.v1 (book, account, tx, price, watch).
 package cli
 
 import (
@@ -65,7 +65,7 @@ func newRoot() *cobra.Command {
 	root.PersistentFlags().StringVarP(&o.output, "output", "o", "table", "formato de salida: table | json")
 	root.PersistentFlags().DurationVar(&o.timeout, "timeout", 10*time.Second, "tiempo máximo por operación")
 
-	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o))
+	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o), watchCmd(o))
 	return root
 }
 
