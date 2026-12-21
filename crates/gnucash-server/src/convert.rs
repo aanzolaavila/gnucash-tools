@@ -175,3 +175,28 @@ pub fn pb_price(p: PriceInfo) -> pb::Price {
         r#type: p.price_type,
     }
 }
+
+// ---------------------------------------------------------------- para logs
+
+pub fn show_ref(r: &Option<pb::AccountRef>) -> String {
+    match r.as_ref().and_then(|r| r.r#ref.as_ref()) {
+        Some(pb::account_ref::Ref::Guid(g)) => g.clone(),
+        Some(pb::account_ref::Ref::FullName(n)) => n.clone(),
+        None => "-".into(),
+    }
+}
+
+pub fn show_commodity(c: &Option<pb::CommodityRef>) -> String {
+    match c {
+        Some(c) if c.namespace == "CURRENCY" => c.mnemonic.clone(),
+        Some(c) => format!("{}:{}", c.namespace, c.mnemonic),
+        None => "-".into(),
+    }
+}
+
+pub fn show_date(d: &Option<pb::Date>) -> String {
+    match d {
+        Some(d) => format!("{:04}-{:02}-{:02}", d.year, d.month, d.day),
+        None => "-".into(),
+    }
+}

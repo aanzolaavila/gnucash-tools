@@ -10,6 +10,7 @@ rust-version.workspace = true
 gnucash-sys = { path = "../gnucash-sys" }
 thiserror = "2"
 tokio = { version = "1", default-features = false, features = ["sync"] }
+tracing = "0.1.45"
 
 [dev-dependencies]
 tempfile = "3"

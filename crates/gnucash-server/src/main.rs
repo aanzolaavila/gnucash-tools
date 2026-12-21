@@ -4,6 +4,7 @@
 mod convert;
 mod error;
 mod services;
+mod telemetry;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -44,11 +45,16 @@ struct Args {
     /// Separador de nombres de cuenta (preferencia de la GUI).
     #[arg(long, default_value = ":")]
     account_separator: String,
+    /// Logs detallados: peticiones y respuestas completas y ciclo de vida de
+    /// la sesión del motor. `RUST_LOG` tiene prioridad.
+    #[arg(long)]
+    debug: bool,
 }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
+    let telemetry = telemetry::init(args.debug)?;
     let mut cfg = EngineConfig::new(args.book);
     cfg.mode = match args.session_mode {
         Mode::Persistent => SessionMode::Persistent,
@@ -61,7 +67,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = match Engine::start(cfg) {
         Ok(e) => Arc::new(e),
         Err(e) => {
-            eprintln!("fatal: {e}");
+            tracing::error!(error = %e, "cannot start the engine");
+            drop(telemetry); // exit() no ejecuta destructores: vaciar antes
             std::process::exit(1);
         }
     };
@@ -70,13 +77,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .register_encoded_file_descriptor_set(pb::FILE_DESCRIPTOR_SET)
         .build_v1()?;
 
-    eprintln!(
-        "gnucash-engine-server listening on {} book={} gnucash={}",
-        args.listen,
-        engine.config().public_uri(),
-        engine.gnucash_version()
+    tracing::info!(
+        listen = %args.listen,
+        book = %engine.config().public_uri(),
+        gnucash = engine.gnucash_version(),
+        session_mode = ?engine.config().mode,
+        read_only = engine.config().read_only,
+        debug = args.debug,
+        otlp = telemetry.otlp_enabled(),
+        "gnucash-engine-server listening"
     );
     tonic::transport::Server::builder()
+        .trace_fn(telemetry::request_span)
         .add_service(reflection)
         .add_service(pb::book_service_server::BookServiceServer::new(svc.clone()))
         .add_service(pb::account_service_server::AccountServiceServer::new(
@@ -89,7 +101,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Al soltar la última referencia, el motor cierra la sesión y libera el lock.
     drop(engine);
-    eprintln!("stopped");
+    tracing::info!("stopped: book closed and lock released");
     Ok(())
 }
 
@@ -100,5 +112,5 @@ async fn shutdown_signal() {
         _ = tokio::signal::ctrl_c() => {}
         _ = term.recv() => {}
     }
-    eprintln!("shutting down");
+    tracing::info!("shutting down");
 }

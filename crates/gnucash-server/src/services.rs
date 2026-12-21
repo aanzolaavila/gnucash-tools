@@ -1,11 +1,20 @@
 //! Implementación de los servicios gRPC. Cada RPC es un closure que corre
 //! completo en el hilo del motor; aquí no hay ni una línea de `unsafe`.
+//!
+//! Logs: cada RPC abre un span con los identificadores de la petición (nunca
+//! importes ni memos) y termina con una línea `info` (`ok` + resumen) o
+//! `warn`/`error` (código gRPC + mensaje). Con `--debug` se registran además
+//! la petición y la respuesta completas.
+use std::fmt::Debug;
 use std::sync::Arc;
+use std::time::Instant;
 
 use gnucash::{Engine, NewAccount, NewPrice, PostableAccount, SessionMode, SplitInput, TxBuilder};
-use tonic::{Request, Response, Status};
+use tonic::{Code, Request, Response, Status};
+use tracing::instrument;
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 
-use crate::convert::{self, find_account};
+use crate::convert::{self, find_account, show_commodity, show_date, show_ref};
 use crate::error::{at, to_status};
 use crate::pb;
 
@@ -21,21 +30,99 @@ impl Services {
         Self { engine }
     }
 
-    async fn call<T: Send + 'static>(
+    /// Corre `f` en el hilo del motor y registra el resultado de la RPC.
+    async fn call<T: Summary + Debug + Send + 'static>(
         &self,
         f: impl FnOnce(&mut gnucash::EngineCtx) -> gnucash::Result<T> + Send + 'static,
     ) -> Rpc<T> {
-        self.engine
-            .run_async(f)
-            .await
-            .map(Response::new)
-            .map_err(to_status)
+        let start = Instant::now();
+        let result = self.engine.run_async(f).await;
+        let elapsed = start.elapsed();
+        let span = tracing::Span::current();
+        match result {
+            Ok(v) => {
+                span.set_attribute("rpc.grpc.status_code", Code::Ok as i64);
+                tracing::debug!(response = ?v, "response");
+                tracing::info!(?elapsed, result = %v.summary(), "ok");
+                Ok(Response::new(v))
+            }
+            Err(e) => {
+                let status = to_status(e);
+                let (code, message) = (status.code(), status.message());
+                span.set_attribute("rpc.grpc.status_code", code as i64);
+                match code {
+                    // Rechazos de la petición: el motor hizo su trabajo.
+                    Code::InvalidArgument
+                    | Code::NotFound
+                    | Code::AlreadyExists
+                    | Code::FailedPrecondition => {
+                        tracing::warn!(?elapsed, ?code, error = message, "rejected");
+                    }
+                    // Convenciones semánticas de gRPC: en el servidor solo
+                    // los fallos propios marcan el span como error.
+                    _ => {
+                        span.set_status(opentelemetry::trace::Status::error(message.to_owned()));
+                        tracing::error!(?elapsed, ?code, error = message, "failed");
+                    }
+                }
+                Err(status)
+            }
+        }
+    }
+}
+
+/// Registra la petición completa (solo en debug) y la desenvuelve.
+fn inner<T: Debug>(req: Request<T>) -> T {
+    tracing::debug!(peer = ?req.remote_addr(), request = ?req.get_ref(), "request");
+    req.into_inner()
+}
+
+/// Resumen de una respuesta para la línea `info` de cada RPC.
+trait Summary {
+    fn summary(&self) -> String;
+}
+
+impl Summary for (String, usize) {
+    fn summary(&self) -> String {
+        format!("root={} accounts={}", self.0, self.1)
+    }
+}
+
+impl Summary for pb::ListAccountsResponse {
+    fn summary(&self) -> String {
+        format!("accounts={}", self.accounts.len())
+    }
+}
+
+impl Summary for pb::Account {
+    fn summary(&self) -> String {
+        format!("account={} guid={}", self.full_name, self.guid)
+    }
+}
+
+impl Summary for pb::Transaction {
+    fn summary(&self) -> String {
+        format!("guid={} splits={}", self.guid, self.splits.len())
+    }
+}
+
+impl Summary for pb::DeleteTransactionResponse {
+    fn summary(&self) -> String {
+        "deleted".into()
+    }
+}
+
+impl Summary for pb::Price {
+    fn summary(&self) -> String {
+        format!("guid={}", self.guid)
     }
 }
 
 #[tonic::async_trait]
 impl pb::book_service_server::BookService for Services {
-    async fn get_book_info(&self, _: Request<pb::GetBookInfoRequest>) -> Rpc<pb::BookInfo> {
+    #[instrument(name = "GetBookInfo", skip_all)]
+    async fn get_book_info(&self, req: Request<pb::GetBookInfoRequest>) -> Rpc<pb::BookInfo> {
+        inner(req);
         let cfg = self.engine.config();
         let mut info = pb::BookInfo {
             uri: cfg.public_uri(),
@@ -60,11 +147,12 @@ impl pb::book_service_server::BookService for Services {
 
 #[tonic::async_trait]
 impl pb::account_service_server::AccountService for Services {
+    #[instrument(name = "ListAccounts", skip_all, fields(include_hidden = req.get_ref().include_hidden))]
     async fn list_accounts(
         &self,
         req: Request<pb::ListAccountsRequest>,
     ) -> Rpc<pb::ListAccountsResponse> {
-        let include_hidden = req.into_inner().include_hidden;
+        let include_hidden = inner(req).include_hidden;
         self.call(move |ctx| {
             ctx.read(|book| {
                 let accounts = book
@@ -79,8 +167,9 @@ impl pb::account_service_server::AccountService for Services {
         .await
     }
 
+    #[instrument(name = "GetAccount", skip_all, fields(account = %show_ref(&req.get_ref().account)))]
     async fn get_account(&self, req: Request<pb::GetAccountRequest>) -> Rpc<pb::Account> {
-        let req = req.into_inner();
+        let req = inner(req);
         self.call(move |ctx| {
             ctx.read(|book| {
                 Ok(convert::pb_account(find_account(
@@ -93,8 +182,14 @@ impl pb::account_service_server::AccountService for Services {
         .await
     }
 
+    #[instrument(name = "CreateAccount", skip_all, fields(
+        name = %req.get_ref().name,
+        r#type = ?req.get_ref().r#type(),
+        commodity = %show_commodity(&req.get_ref().commodity),
+        parent = %show_ref(&req.get_ref().parent),
+    ))]
     async fn create_account(&self, req: Request<pb::CreateAccountRequest>) -> Rpc<pb::Account> {
-        let req = req.into_inner();
+        let req = inner(req);
         self.call(move |ctx| {
             ctx.write(|book| {
                 let account_type = convert::account_type(req.r#type)?;
@@ -124,11 +219,17 @@ impl pb::account_service_server::AccountService for Services {
 
 #[tonic::async_trait]
 impl pb::transaction_service_server::TransactionService for Services {
+    #[instrument(name = "CreateTransaction", skip_all, fields(
+        date = %show_date(&req.get_ref().post_date),
+        currency = %req.get_ref().currency,
+        description = %req.get_ref().description,
+        splits = req.get_ref().splits.len(),
+    ))]
     async fn create_transaction(
         &self,
         req: Request<pb::CreateTransactionRequest>,
     ) -> Rpc<pb::Transaction> {
-        let req = req.into_inner();
+        let req = inner(req);
         self.call(move |ctx| {
             ctx.write(|book| {
                 let currency = book.currency(&req.currency).map_err(at("currency"))?;
@@ -156,22 +257,24 @@ impl pb::transaction_service_server::TransactionService for Services {
         .await
     }
 
+    #[instrument(name = "GetTransaction", skip_all, fields(guid = %req.get_ref().guid))]
     async fn get_transaction(
         &self,
         req: Request<pb::GetTransactionRequest>,
     ) -> Rpc<pb::Transaction> {
-        let guid = req.into_inner().guid;
+        let guid = inner(req).guid;
         self.call(move |ctx| {
             ctx.read(|book| Ok(convert::pb_transaction(book.transaction(guid.parse()?)?)))
         })
         .await
     }
 
+    #[instrument(name = "DeleteTransaction", skip_all, fields(guid = %req.get_ref().guid))]
     async fn delete_transaction(
         &self,
         req: Request<pb::DeleteTransactionRequest>,
     ) -> Rpc<pb::DeleteTransactionResponse> {
-        let guid = req.into_inner().guid;
+        let guid = inner(req).guid;
         self.call(move |ctx| {
             ctx.write(|book| {
                 book.delete_transaction(guid.parse()?)?;
@@ -184,8 +287,13 @@ impl pb::transaction_service_server::TransactionService for Services {
 
 #[tonic::async_trait]
 impl pb::price_service_server::PriceService for Services {
+    #[instrument(name = "AddPrice", skip_all, fields(
+        commodity = %show_commodity(&req.get_ref().commodity),
+        currency = %req.get_ref().currency,
+        date = %show_date(&req.get_ref().date),
+    ))]
     async fn add_price(&self, req: Request<pb::AddPriceRequest>) -> Rpc<pb::Price> {
-        let req = req.into_inner();
+        let req = inner(req);
         self.call(move |ctx| {
             ctx.write(|book| {
                 let c = req.commodity.unwrap_or_default();

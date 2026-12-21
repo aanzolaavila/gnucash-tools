@@ -19,6 +19,8 @@ pub enum SessionMode {
 #[derive(Debug)]
 pub(crate) struct BookSession {
     uri: CString,
+    /// URI sin credenciales, para logs.
+    log_uri: String,
     is_sql: bool,
     mode: SessionMode,
     read_only: bool,
@@ -34,6 +36,7 @@ impl BookSession {
             .any(|p| uri.starts_with(p));
         Ok(Self {
             uri: ffi::cstring("uri", uri)?,
+            log_uri: crate::engine::redact_uri(uri),
             is_sql,
             mode,
             read_only,
@@ -66,7 +69,9 @@ impl BookSession {
         let msg = unsafe { ffi::copy_str(sys::qof_session_get_error_message(s.as_ptr())) };
         // SAFETY: sesión viva.
         unsafe { sys::qof_session_pop_error(s.as_ptr()) };
-        Err(Error::backend(context, err as i32, msg))
+        let err = Error::backend(context, err as i32, msg);
+        tracing::debug!(error = %err, "backend error");
+        Err(err)
     }
 
     fn begin(&mut self, mode: sys::SessionOpenMode) -> Result<()> {
@@ -95,6 +100,8 @@ impl BookSession {
 
         // En per-request las lecturas no toman el lock (funcionan con la GUI abierta).
         let ro = self.read_only || (self.mode == SessionMode::PerRequest && !for_write);
+        let start = std::time::Instant::now();
+        tracing::debug!(uri = %self.log_uri, read_only = ro, lock = !ro, "opening book");
         let mode = if ro {
             sys::SessionOpenMode::SESSION_READ_ONLY
         } else {
@@ -106,6 +113,7 @@ impl BookSession {
                 kind: BackendErrorKind::NotFound,
                 ..
             }) if self.create_if_missing && !ro => {
+                tracing::info!(uri = %self.log_uri, "book not found: creating it");
                 return self.create();
             }
             Err(e) => return Err(e),
@@ -118,6 +126,7 @@ impl BookSession {
             return Err(e);
         }
         self.opened_read_only = ro;
+        tracing::debug!(elapsed = ?start.elapsed(), "book loaded");
         Ok(())
     }
 
@@ -140,6 +149,7 @@ impl BookSession {
             return Err(e);
         }
         self.opened_read_only = false;
+        tracing::info!(uri = %self.log_uri, "new book created");
         Ok(())
     }
 
@@ -152,6 +162,9 @@ impl BookSession {
                 unsafe { sys::qof_session_save(s.as_ptr(), None) };
             }
             self.take_error("saving book")?;
+            tracing::debug!("book saved");
+        } else {
+            tracing::debug!("changes committed to the database");
         }
         Ok(())
     }
@@ -164,6 +177,7 @@ impl BookSession {
                 sys::qof_session_end(s.as_ptr());
                 sys::qof_session_destroy(s.as_ptr());
             }
+            tracing::debug!(lock_released = !self.opened_read_only, "book closed");
         }
     }
 }

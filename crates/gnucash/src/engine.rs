@@ -4,6 +4,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::thread::JoinHandle;
+use std::time::Instant;
 
 use gnucash_sys as sys;
 
@@ -37,12 +38,14 @@ impl EngineConfig {
 
     /// URI sin credenciales, apta para logs y respuestas.
     pub fn public_uri(&self) -> String {
-        match (self.uri.find("://"), self.uri.rfind('@')) {
-            (Some(s), Some(at)) if at > s => {
-                format!("{}***{}", &self.uri[..s + 3], &self.uri[at..])
-            }
-            _ => self.uri.clone(),
-        }
+        redact_uri(&self.uri)
+    }
+}
+
+pub(crate) fn redact_uri(uri: &str) -> String {
+    match (uri.find("://"), uri.rfind('@')) {
+        (Some(s), Some(at)) if at > s => format!("{}***{}", &uri[..s + 3], &uri[at..]),
+        _ => uri.to_owned(),
     }
 }
 
@@ -93,6 +96,7 @@ impl Engine {
                     sys::gnc_set_account_separator(sep.as_ptr());
                     ffi::copy_str(sys::gnc_version())
                 };
+                tracing::debug!(gnucash = %version, ?mode, read_only, "engine initialized");
                 // Modo persistente: abrir ya, para fallar rápido si está bloqueado.
                 let opened = match session.mode() {
                     SessionMode::Persistent => session.open(!read_only),
@@ -107,6 +111,7 @@ impl Engine {
                     }
                     ctx.session.close(); // libera el lock antes de apagar el motor
                 }
+                tracing::debug!("engine shut down");
                 // SAFETY: ya no queda ninguna sesión ni objeto del motor vivo.
                 unsafe { sys::gnc_engine_shutdown() };
             })
@@ -143,7 +148,13 @@ impl Engine {
         f: impl FnOnce(&mut EngineCtx) -> Result<R> + Send + 'static,
         reply: tokio::sync::oneshot::Sender<Result<R>>,
     ) -> Result<()> {
+        // El span de la petición acompaña al job hasta el hilo del motor: los
+        // eventos de la sesión quedan dentro de la traza de la RPC.
+        let span = tracing::Span::current();
+        let queued = Instant::now();
         let job: Job = Box::new(move |ctx| {
+            let _entered = span.enter();
+            tracing::debug!(queued = ?queued.elapsed(), "engine job started");
             let _ = reply.send(f(ctx));
         });
         self.jobs
