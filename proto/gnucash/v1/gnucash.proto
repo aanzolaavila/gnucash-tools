@@ -270,3 +270,34 @@ message AddPriceRequest {
   Numeric value = 4;
   string type = 5;  // "last" (default), "bid", "ask", "nav", "transaction"
 }
+
+// ---------------------------------------------------------------- eventos
+
+service EventService {
+  // Stream en vivo de los eventos del motor (qof_event_register_handler),
+  // desde que se abre el stream. No hay replay: un cliente que se reconecta
+  // debe releer lo que le importe. Si el cliente se atrasa demasiado, el
+  // servidor cierra el stream con DATA_LOSS.
+  rpc WatchEvents(WatchEventsRequest) returns (stream Event);
+}
+
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  EVENT_TYPE_CREATE = 1;
+  EVENT_TYPE_MODIFY = 2;
+  EVENT_TYPE_DESTROY = 3;
+  EVENT_TYPE_ADD = 4;     // p. ej. un split agregado a una cuenta
+  EVENT_TYPE_REMOVE = 5;
+}
+
+message WatchEventsRequest {
+  // Tipos de entidad a recibir (e_type de QOF: "Trans", "Account", "Split",
+  // "Price", "Commodity"…). Vacío = todos.
+  repeated string entity_types = 1;
+}
+
+message Event {
+  string entity_type = 1;
+  string guid = 2;
+  EventType type = 3;
+}

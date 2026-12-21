@@ -432,6 +432,7 @@ dependencies = [
  "opentelemetry_sdk",
  "prost",
  "tokio",
+ "tokio-stream",
  "tonic",
  "tonic-prost",
  "tonic-prost-build",

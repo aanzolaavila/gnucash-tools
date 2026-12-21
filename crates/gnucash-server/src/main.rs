@@ -72,7 +72,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             std::process::exit(1);
         }
     };
-    let svc = services::Services::new(engine.clone());
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let svc = services::Services::new(engine.clone(), stop_rx);
     let reflection = tonic_reflection::server::Builder::configure()
         .register_encoded_file_descriptor_set(pb::FILE_DESCRIPTOR_SET)
         .build_v1()?;
@@ -95,8 +96,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             svc.clone(),
         ))
         .add_service(pb::transaction_service_server::TransactionServiceServer::new(svc.clone()))
-        .add_service(pb::price_service_server::PriceServiceServer::new(svc))
-        .serve_with_shutdown(args.listen, shutdown_signal())
+        .add_service(pb::price_service_server::PriceServiceServer::new(svc.clone()))
+        .add_service(pb::event_service_server::EventServiceServer::new(svc))
+        .serve_with_shutdown(args.listen, async move {
+            shutdown_signal().await;
+            let _ = stop_tx.send(true); // cierra los streams de WatchEvents
+        })
         .await?;
 
     // Al soltar la última referencia, el motor cierra la sesión y libera el lock.
