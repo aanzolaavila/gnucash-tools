@@ -68,7 +68,11 @@ Reescribir el daemon en Rust como un workspace de Cargo con tres crates:
   - `std` queda sin instrumentar, porque `-Zbuild-std` choca con
     `panic = "abort"`.
 - `cargo geiger` para comprobar que el `unsafe` no sale de `gnucash` y
-  `gnucash-sys`.
+  `gnucash-sys`. `scripts/geiger.sh` falla si otro crate del proyecto tiene
+  `unsafe` o si `gnucash-server` deja de declarar `#![forbid(unsafe_code)]`;
+  el `unsafe` de las dependencias externas solo se reporta. geiger no analiza
+  los bindings que `gnucash-sys` incluye desde `OUT_DIR`, así que ahí reporta 0;
+  esos son código generado por bindgen.
 - Paridad: `examples/python/smoke_test.py` debe dar los mismos resultados
   contra el servidor Rust que contra el de C++.
 

@@ -60,6 +60,7 @@ scripts/dev.sh cargo nextest run --workspace   # tests de integración (un proce
 scripts/dev.sh cargo test --doc -p gnucash     # lo que el compilador debe rechazar
 scripts/dev.sh cargo clippy --workspace --all-targets
 scripts/asan.sh                                # tests del wrapper con AddressSanitizer
+scripts/geiger.sh                              # unsafe solo en gnucash / gnucash-sys
 ```
 
 El motor de GnuCash es global por proceso: usa `cargo nextest`, no

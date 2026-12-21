@@ -6,6 +6,7 @@
     pkgs.glib
     pkgs.pkg-config
     pkgs.protobuf
+    pkgs.jq # scripts/geiger.sh
     pkgs.rustPlatform.bindgenHook # LIBCLANG_PATH y headers de libc para bindgen
   ];
   GNUCASH_PREFIX = "${libgnucash}";
