@@ -25,6 +25,8 @@ use crate::convert::{self, find_account, show_commodity, show_date, show_ref};
 use crate::error::{at, to_status};
 use crate::pb;
 
+mod schedule_budget;
+
 type Rpc<T> = Result<Response<T>, Status>;
 
 #[derive(Debug, Clone)]

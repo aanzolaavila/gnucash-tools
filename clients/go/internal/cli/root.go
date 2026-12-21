@@ -1,5 +1,5 @@
 // Package cli implementa gncctl: un subcomando por servicio del contrato
-// gnucash.v1 (book, account, tx, price, split, lot, watch).
+// gnucash.v1 (book, account, tx, price, split, lot, watch, sx, budget).
 package cli
 
 import (
@@ -36,6 +36,8 @@ type client struct {
 	tx      pb.TransactionServiceClient
 	price   pb.PriceServiceClient
 	lot     pb.LotServiceClient
+	sx      pb.ScheduledServiceClient
+	budget  pb.BudgetServiceClient
 }
 
 func Execute() int {
@@ -66,7 +68,7 @@ func newRoot() *cobra.Command {
 	root.PersistentFlags().StringVarP(&o.output, "output", "o", "table", "formato de salida: table | json")
 	root.PersistentFlags().DurationVar(&o.timeout, "timeout", 10*time.Second, "tiempo máximo por operación")
 
-	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o), splitCmd(o), lotCmd(o), watchCmd(o))
+	root.AddCommand(bookCmd(o), accountCmd(o), txCmd(o), priceCmd(o), splitCmd(o), lotCmd(o), watchCmd(o), sxCmd(o), budgetCmd(o))
 	return root
 }
 
@@ -87,6 +89,8 @@ func run[M proto.Message](o *opts, f func(context.Context, *client) (M, error), 
 		tx:      pb.NewTransactionServiceClient(conn),
 		price:   pb.NewPriceServiceClient(conn),
 		lot:     pb.NewLotServiceClient(conn),
+		sx:      pb.NewScheduledServiceClient(conn),
+		budget:  pb.NewBudgetServiceClient(conn),
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), o.timeout)
 	defer cancel()

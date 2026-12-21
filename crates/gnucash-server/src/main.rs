@@ -100,7 +100,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             svc.clone(),
         ))
         .add_service(pb::lot_service_server::LotServiceServer::new(svc.clone()))
-        .add_service(pb::event_service_server::EventServiceServer::new(svc))
+        .add_service(pb::event_service_server::EventServiceServer::new(svc.clone()))
+        .add_service(pb::scheduled_service_server::ScheduledServiceServer::new(
+            svc.clone(),
+        ))
+        .add_service(pb::budget_service_server::BudgetServiceServer::new(svc))
         .serve_with_shutdown(args.listen, async move {
             shutdown_signal().await;
             let _ = stop_tx.send(true); // cierra los streams de WatchEvents

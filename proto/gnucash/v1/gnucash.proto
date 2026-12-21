@@ -348,3 +348,151 @@ message Event {
   string guid = 2;
   EventType type = 3;
 }
+
+// ---------------------------------------------------------------- recurrencias
+
+enum PeriodType {
+  PERIOD_TYPE_UNSPECIFIED = 0;  // = MONTH
+  PERIOD_TYPE_ONCE = 1;
+  PERIOD_TYPE_DAY = 2;
+  PERIOD_TYPE_WEEK = 3;
+  PERIOD_TYPE_MONTH = 4;
+  PERIOD_TYPE_END_OF_MONTH = 5;
+  PERIOD_TYPE_NTH_WEEKDAY = 6;   // p. ej. segundo martes
+  PERIOD_TYPE_LAST_WEEKDAY = 7;  // p. ej. último viernes
+  PERIOD_TYPE_YEAR = 8;
+}
+
+enum WeekendAdjust {
+  WEEKEND_ADJUST_NONE = 0;
+  WEEKEND_ADJUST_BACK = 1;     // al día hábil anterior
+  WEEKEND_ADJUST_FORWARD = 2;  // al día hábil siguiente
+}
+
+// Cada `multiplier` `period` desde `start` (que fija la fase).
+message Recurrence {
+  PeriodType period = 1;
+  int32 multiplier = 2;  // >= 1; 0 = 1
+  Date start = 3;
+  WeekendAdjust weekend_adjust = 4;
+}
+
+// ---------------------------------------------------------------- transacciones programadas
+
+service ScheduledService {
+  rpc ListScheduledTransactions(ListScheduledTransactionsRequest) returns (ListScheduledTransactionsResponse);
+  rpc CreateScheduledTransaction(CreateScheduledTransactionRequest) returns (ScheduledTransaction);
+  // Próximas fechas en que ocurriría, desde la última creada (o el inicio).
+  rpc GetNextOccurrences(GetNextOccurrencesRequest) returns (GetNextOccurrencesResponse);
+}
+
+message TemplateSplit {
+  AccountRef account = 1;
+  // Positivo = débito, negativo = crédito, en la moneda de la plantilla.
+  // La suma debe ser 0.
+  Numeric amount = 2;
+}
+
+message ScheduledTemplateSplit {
+  string account_guid = 1;       // vacío si la cuenta ya no existe
+  string account_full_name = 2;
+  Numeric amount = 3;
+  string memo = 4;
+}
+
+message ScheduledTransaction {
+  string guid = 1;
+  string name = 2;
+  bool enabled = 3;
+  bool auto_create = 4;
+  Date start_date = 5;
+  Date end_date = 6;         // vacío = sin fin
+  Date last_occurrence = 7;  // vacío = nunca ocurrió
+  int32 total_occurrences = 8;      // 0 = sin límite
+  int32 remaining_occurrences = 9;  // solo si total_occurrences > 0
+  repeated Recurrence schedule = 10;
+  repeated ScheduledTemplateSplit splits = 11;
+}
+
+message ListScheduledTransactionsRequest {}
+
+message ListScheduledTransactionsResponse {
+  repeated ScheduledTransaction scheduled_transactions = 1;
+}
+
+message CreateScheduledTransactionRequest {
+  string name = 1;
+  Recurrence recurrence = 2;
+  Date start_date = 3;   // opcional: por defecto recurrence.start
+  Date end_date = 4;     // opcional; excluye occurrences
+  int32 occurrences = 5; // 0 = sin límite
+  bool disabled = 6;
+  bool auto_create = 7;
+  string currency = 8;   // ISO 4217
+  string description = 9;
+  repeated TemplateSplit splits = 10;  // al menos 2
+}
+
+message GetNextOccurrencesRequest {
+  string guid = 1;
+  int32 count = 2;  // 1..1000; 0 = 10
+}
+
+message GetNextOccurrencesResponse {
+  repeated Date dates = 1;
+}
+
+// ---------------------------------------------------------------- presupuestos
+
+service BudgetService {
+  rpc ListBudgets(ListBudgetsRequest) returns (ListBudgetsResponse);
+  rpc CreateBudget(CreateBudgetRequest) returns (Budget);
+  rpc SetBudgetAmount(SetBudgetAmountRequest) returns (BudgetAmount);
+  rpc GetBudgetAmount(GetBudgetAmountRequest) returns (BudgetAmount);
+}
+
+message Budget {
+  string guid = 1;
+  string name = 2;
+  string description = 3;
+  int32 num_periods = 4;
+  Recurrence recurrence = 5;
+}
+
+message ListBudgetsRequest {}
+
+message ListBudgetsResponse {
+  repeated Budget budgets = 1;
+}
+
+message CreateBudgetRequest {
+  string name = 1;
+  string description = 2;
+  int32 num_periods = 3;    // >= 1
+  Recurrence recurrence = 4;  // obligatorio: duración y fase de los periodos
+}
+
+message SetBudgetAmountRequest {
+  string budget_guid = 1;
+  AccountRef account = 2;
+  int32 period = 3;   // desde 0
+  Numeric amount = 4; // vacío = borrar el monto
+}
+
+message GetBudgetAmountRequest {
+  string budget_guid = 1;
+  AccountRef account = 2;
+  int32 period = 3;  // desde 0
+}
+
+message BudgetAmount {
+  string budget_guid = 1;
+  string account_guid = 2;
+  string account_full_name = 3;
+  int32 period = 4;
+  Date period_start = 5;
+  Date period_end = 6;
+  bool is_set = 7;
+  Numeric amount = 8;  // vacío si no está fijado
+  Numeric actual = 9;  // valor real del periodo (con subcuentas)
+}

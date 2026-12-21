@@ -1039,3 +1039,399 @@ var EventService_ServiceDesc = grpc.ServiceDesc{
 	},
 	Metadata: "gnucash/v1/gnucash.proto",
 }
+
+const (
+	ScheduledService_ListScheduledTransactions_FullMethodName  = "/gnucash.v1.ScheduledService/ListScheduledTransactions"
+	ScheduledService_CreateScheduledTransaction_FullMethodName = "/gnucash.v1.ScheduledService/CreateScheduledTransaction"
+	ScheduledService_GetNextOccurrences_FullMethodName         = "/gnucash.v1.ScheduledService/GetNextOccurrences"
+)
+
+// ScheduledServiceClient is the client API for ScheduledService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type ScheduledServiceClient interface {
+	ListScheduledTransactions(ctx context.Context, in *ListScheduledTransactionsRequest, opts ...grpc.CallOption) (*ListScheduledTransactionsResponse, error)
+	CreateScheduledTransaction(ctx context.Context, in *CreateScheduledTransactionRequest, opts ...grpc.CallOption) (*ScheduledTransaction, error)
+	// Próximas fechas en que ocurriría, desde la última creada (o el inicio).
+	GetNextOccurrences(ctx context.Context, in *GetNextOccurrencesRequest, opts ...grpc.CallOption) (*GetNextOccurrencesResponse, error)
+}
+
+type scheduledServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewScheduledServiceClient(cc grpc.ClientConnInterface) ScheduledServiceClient {
+	return &scheduledServiceClient{cc}
+}
+
+func (c *scheduledServiceClient) ListScheduledTransactions(ctx context.Context, in *ListScheduledTransactionsRequest, opts ...grpc.CallOption) (*ListScheduledTransactionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListScheduledTransactionsResponse)
+	err := c.cc.Invoke(ctx, ScheduledService_ListScheduledTransactions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduledServiceClient) CreateScheduledTransaction(ctx context.Context, in *CreateScheduledTransactionRequest, opts ...grpc.CallOption) (*ScheduledTransaction, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ScheduledTransaction)
+	err := c.cc.Invoke(ctx, ScheduledService_CreateScheduledTransaction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduledServiceClient) GetNextOccurrences(ctx context.Context, in *GetNextOccurrencesRequest, opts ...grpc.CallOption) (*GetNextOccurrencesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetNextOccurrencesResponse)
+	err := c.cc.Invoke(ctx, ScheduledService_GetNextOccurrences_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ScheduledServiceServer is the server API for ScheduledService service.
+// All implementations must embed UnimplementedScheduledServiceServer
+// for forward compatibility.
+type ScheduledServiceServer interface {
+	ListScheduledTransactions(context.Context, *ListScheduledTransactionsRequest) (*ListScheduledTransactionsResponse, error)
+	CreateScheduledTransaction(context.Context, *CreateScheduledTransactionRequest) (*ScheduledTransaction, error)
+	// Próximas fechas en que ocurriría, desde la última creada (o el inicio).
+	GetNextOccurrences(context.Context, *GetNextOccurrencesRequest) (*GetNextOccurrencesResponse, error)
+	mustEmbedUnimplementedScheduledServiceServer()
+}
+
+// UnimplementedScheduledServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedScheduledServiceServer struct{}
+
+func (UnimplementedScheduledServiceServer) ListScheduledTransactions(context.Context, *ListScheduledTransactionsRequest) (*ListScheduledTransactionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListScheduledTransactions not implemented")
+}
+func (UnimplementedScheduledServiceServer) CreateScheduledTransaction(context.Context, *CreateScheduledTransactionRequest) (*ScheduledTransaction, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateScheduledTransaction not implemented")
+}
+func (UnimplementedScheduledServiceServer) GetNextOccurrences(context.Context, *GetNextOccurrencesRequest) (*GetNextOccurrencesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNextOccurrences not implemented")
+}
+func (UnimplementedScheduledServiceServer) mustEmbedUnimplementedScheduledServiceServer() {}
+func (UnimplementedScheduledServiceServer) testEmbeddedByValue()                          {}
+
+// UnsafeScheduledServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ScheduledServiceServer will
+// result in compilation errors.
+type UnsafeScheduledServiceServer interface {
+	mustEmbedUnimplementedScheduledServiceServer()
+}
+
+func RegisterScheduledServiceServer(s grpc.ServiceRegistrar, srv ScheduledServiceServer) {
+	// If the following call panics, it indicates UnimplementedScheduledServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&ScheduledService_ServiceDesc, srv)
+}
+
+func _ScheduledService_ListScheduledTransactions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListScheduledTransactionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduledServiceServer).ListScheduledTransactions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduledService_ListScheduledTransactions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduledServiceServer).ListScheduledTransactions(ctx, req.(*ListScheduledTransactionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduledService_CreateScheduledTransaction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateScheduledTransactionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduledServiceServer).CreateScheduledTransaction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduledService_CreateScheduledTransaction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduledServiceServer).CreateScheduledTransaction(ctx, req.(*CreateScheduledTransactionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduledService_GetNextOccurrences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNextOccurrencesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduledServiceServer).GetNextOccurrences(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduledService_GetNextOccurrences_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduledServiceServer).GetNextOccurrences(ctx, req.(*GetNextOccurrencesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// ScheduledService_ServiceDesc is the grpc.ServiceDesc for ScheduledService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var ScheduledService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "gnucash.v1.ScheduledService",
+	HandlerType: (*ScheduledServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListScheduledTransactions",
+			Handler:    _ScheduledService_ListScheduledTransactions_Handler,
+		},
+		{
+			MethodName: "CreateScheduledTransaction",
+			Handler:    _ScheduledService_CreateScheduledTransaction_Handler,
+		},
+		{
+			MethodName: "GetNextOccurrences",
+			Handler:    _ScheduledService_GetNextOccurrences_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "gnucash/v1/gnucash.proto",
+}
+
+const (
+	BudgetService_ListBudgets_FullMethodName     = "/gnucash.v1.BudgetService/ListBudgets"
+	BudgetService_CreateBudget_FullMethodName    = "/gnucash.v1.BudgetService/CreateBudget"
+	BudgetService_SetBudgetAmount_FullMethodName = "/gnucash.v1.BudgetService/SetBudgetAmount"
+	BudgetService_GetBudgetAmount_FullMethodName = "/gnucash.v1.BudgetService/GetBudgetAmount"
+)
+
+// BudgetServiceClient is the client API for BudgetService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type BudgetServiceClient interface {
+	ListBudgets(ctx context.Context, in *ListBudgetsRequest, opts ...grpc.CallOption) (*ListBudgetsResponse, error)
+	CreateBudget(ctx context.Context, in *CreateBudgetRequest, opts ...grpc.CallOption) (*Budget, error)
+	SetBudgetAmount(ctx context.Context, in *SetBudgetAmountRequest, opts ...grpc.CallOption) (*BudgetAmount, error)
+	GetBudgetAmount(ctx context.Context, in *GetBudgetAmountRequest, opts ...grpc.CallOption) (*BudgetAmount, error)
+}
+
+type budgetServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewBudgetServiceClient(cc grpc.ClientConnInterface) BudgetServiceClient {
+	return &budgetServiceClient{cc}
+}
+
+func (c *budgetServiceClient) ListBudgets(ctx context.Context, in *ListBudgetsRequest, opts ...grpc.CallOption) (*ListBudgetsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBudgetsResponse)
+	err := c.cc.Invoke(ctx, BudgetService_ListBudgets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *budgetServiceClient) CreateBudget(ctx context.Context, in *CreateBudgetRequest, opts ...grpc.CallOption) (*Budget, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Budget)
+	err := c.cc.Invoke(ctx, BudgetService_CreateBudget_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *budgetServiceClient) SetBudgetAmount(ctx context.Context, in *SetBudgetAmountRequest, opts ...grpc.CallOption) (*BudgetAmount, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BudgetAmount)
+	err := c.cc.Invoke(ctx, BudgetService_SetBudgetAmount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *budgetServiceClient) GetBudgetAmount(ctx context.Context, in *GetBudgetAmountRequest, opts ...grpc.CallOption) (*BudgetAmount, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BudgetAmount)
+	err := c.cc.Invoke(ctx, BudgetService_GetBudgetAmount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// BudgetServiceServer is the server API for BudgetService service.
+// All implementations must embed UnimplementedBudgetServiceServer
+// for forward compatibility.
+type BudgetServiceServer interface {
+	ListBudgets(context.Context, *ListBudgetsRequest) (*ListBudgetsResponse, error)
+	CreateBudget(context.Context, *CreateBudgetRequest) (*Budget, error)
+	SetBudgetAmount(context.Context, *SetBudgetAmountRequest) (*BudgetAmount, error)
+	GetBudgetAmount(context.Context, *GetBudgetAmountRequest) (*BudgetAmount, error)
+	mustEmbedUnimplementedBudgetServiceServer()
+}
+
+// UnimplementedBudgetServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedBudgetServiceServer struct{}
+
+func (UnimplementedBudgetServiceServer) ListBudgets(context.Context, *ListBudgetsRequest) (*ListBudgetsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBudgets not implemented")
+}
+func (UnimplementedBudgetServiceServer) CreateBudget(context.Context, *CreateBudgetRequest) (*Budget, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBudget not implemented")
+}
+func (UnimplementedBudgetServiceServer) SetBudgetAmount(context.Context, *SetBudgetAmountRequest) (*BudgetAmount, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetBudgetAmount not implemented")
+}
+func (UnimplementedBudgetServiceServer) GetBudgetAmount(context.Context, *GetBudgetAmountRequest) (*BudgetAmount, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBudgetAmount not implemented")
+}
+func (UnimplementedBudgetServiceServer) mustEmbedUnimplementedBudgetServiceServer() {}
+func (UnimplementedBudgetServiceServer) testEmbeddedByValue()                       {}
+
+// UnsafeBudgetServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to BudgetServiceServer will
+// result in compilation errors.
+type UnsafeBudgetServiceServer interface {
+	mustEmbedUnimplementedBudgetServiceServer()
+}
+
+func RegisterBudgetServiceServer(s grpc.ServiceRegistrar, srv BudgetServiceServer) {
+	// If the following call panics, it indicates UnimplementedBudgetServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&BudgetService_ServiceDesc, srv)
+}
+
+func _BudgetService_ListBudgets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBudgetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BudgetServiceServer).ListBudgets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BudgetService_ListBudgets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BudgetServiceServer).ListBudgets(ctx, req.(*ListBudgetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BudgetService_CreateBudget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBudgetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BudgetServiceServer).CreateBudget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BudgetService_CreateBudget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BudgetServiceServer).CreateBudget(ctx, req.(*CreateBudgetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BudgetService_SetBudgetAmount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetBudgetAmountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BudgetServiceServer).SetBudgetAmount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BudgetService_SetBudgetAmount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BudgetServiceServer).SetBudgetAmount(ctx, req.(*SetBudgetAmountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BudgetService_GetBudgetAmount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBudgetAmountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BudgetServiceServer).GetBudgetAmount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BudgetService_GetBudgetAmount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BudgetServiceServer).GetBudgetAmount(ctx, req.(*GetBudgetAmountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// BudgetService_ServiceDesc is the grpc.ServiceDesc for BudgetService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var BudgetService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "gnucash.v1.BudgetService",
+	HandlerType: (*BudgetServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListBudgets",
+			Handler:    _BudgetService_ListBudgets_Handler,
+		},
+		{
+			MethodName: "CreateBudget",
+			Handler:    _BudgetService_CreateBudget_Handler,
+		},
+		{
+			MethodName: "SetBudgetAmount",
+			Handler:    _BudgetService_SetBudgetAmount_Handler,
+		},
+		{
+			MethodName: "GetBudgetAmount",
+			Handler:    _BudgetService_GetBudgetAmount_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "gnucash/v1/gnucash.proto",
+}

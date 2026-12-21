@@ -12,6 +12,11 @@
 #include <Account.h>
 #include <Transaction.h>
 #include <Split.h>
+/* Transacciones programadas y presupuestos */
+#include <Recurrence.h>
+#include <SchedXaction.h>
+#include <SX-book.h>
+#include <gnc-budget.h>
 
 #include <glib-object.h>
 
