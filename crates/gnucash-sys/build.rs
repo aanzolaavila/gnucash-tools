@@ -5,7 +5,8 @@
 use std::{env, path::PathBuf};
 
 fn main() {
-    let prefix = PathBuf::from(env::var("GNUCASH_PREFIX").unwrap_or_else(|_| "/opt/gnucash".into()));
+    let prefix =
+        PathBuf::from(env::var("GNUCASH_PREFIX").unwrap_or_else(|_| "/opt/gnucash".into()));
     println!("cargo:rerun-if-env-changed=GNUCASH_PREFIX");
     println!("cargo:rerun-if-changed=wrapper.h");
 
@@ -30,11 +31,17 @@ fn main() {
     let mut builder = bindgen::Builder::default()
         .header("wrapper.h")
         .clang_arg(format!("-I{}", prefix.join("include/gnucash").display()))
-        .clang_args(glib.include_paths.iter().map(|p| format!("-I{}", p.display())))
+        .clang_args(
+            glib.include_paths
+                .iter()
+                .map(|p| format!("-I{}", p.display())),
+        )
         // Solo el API del motor y lo mínimo de glib que necesitamos liberar.
         .allowlist_function("(qof|gnc|xacc|guid|string_to_guid)_?.*")
         .allowlist_function("g_(free|list_free|date_.*)|time64_to_gdate")
-        .allowlist_type("(Qof|Gnc|GNC|gnc_).*|Account|Transaction|Split|SessionOpenMode|PriceSource")
+        .allowlist_type(
+            "(Qof|Gnc|GNC|gnc_).*|Account|Transaction|Split|SessionOpenMode|PriceSource",
+        )
         .allowlist_var("(GNC|GUID|QOF|ERR|SESSION|ACCT|PRICE)_.*")
         // Solo enums que van de Rust hacia C. Los que C devuelve (tipo de cuenta,
         // errores del backend) quedan como constantes: un valor fuera del enum
@@ -53,5 +60,7 @@ fn main() {
 
     let bindings = builder.generate().expect("bindgen falló sobre wrapper.h");
     let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("bindings.rs");
-    bindings.write_to_file(out).expect("no se pudo escribir bindings.rs");
+    bindings
+        .write_to_file(out)
+        .expect("no se pudo escribir bindings.rs");
 }

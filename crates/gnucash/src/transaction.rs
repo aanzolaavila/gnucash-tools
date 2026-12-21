@@ -24,7 +24,10 @@ impl<'b> Transaction<'b> {
     /// # Safety
     /// `p` debe ser nulo o una transacción viva del libro prestado por `'b`.
     pub(crate) unsafe fn from_raw(p: *mut sys::Transaction) -> Option<Self> {
-        NonNull::new(p).map(|ptr| Self { ptr, _b: PhantomData })
+        NonNull::new(p).map(|ptr| Self {
+            ptr,
+            _b: PhantomData,
+        })
     }
     fn raw(self) -> *mut sys::Transaction {
         self.ptr.as_ptr()
@@ -40,7 +43,9 @@ impl<'b> Transaction<'b> {
     }
     pub fn currency(self) -> Option<Currency<'b>> {
         // SAFETY: transacción viva; su moneda es del mismo libro.
-        let c = unsafe { crate::commodity::Commodity::from_raw(sys::xaccTransGetCurrency(self.raw())) }?;
+        let c = unsafe {
+            crate::commodity::Commodity::from_raw(sys::xaccTransGetCurrency(self.raw()))
+        }?;
         Currency::try_from(c).ok()
     }
     pub fn num(self) -> String {
@@ -132,7 +137,10 @@ impl<'b> Split<'b> {
     /// # Safety
     /// `p` debe ser nulo o un split vivo del libro prestado por `'b`.
     unsafe fn from_raw(p: *mut sys::Split) -> Option<Self> {
-        NonNull::new(p).map(|ptr| Self { ptr, _b: PhantomData })
+        NonNull::new(p).map(|ptr| Self {
+            ptr,
+            _b: PhantomData,
+        })
     }
     fn raw(self) -> *mut sys::Split {
         self.ptr.as_ptr()
@@ -277,7 +285,9 @@ impl<'b> TxBuilder<'b, Unbalanced> {
             let a = Money::new(a, acc_comm).map_err(|e| prefix(&at, "amount", e))?;
             let (v, n) = (value.value(), a.value());
             if v.is_zero() != n.is_zero() || v.is_negative() != n.is_negative() {
-                return Err(Error::invalid(format!("{at}: amount and value must have the same sign")));
+                return Err(Error::invalid(format!(
+                    "{at}: amount and value must have the same sign"
+                )));
             }
             a
         };
@@ -298,7 +308,11 @@ impl<'b> TxBuilder<'b, Unbalanced> {
             return Err(Error::invalid("a transaction needs at least 2 splits"));
         }
         // Todos los valores tienen el mismo denominador (fracción de la moneda).
-        let total: i128 = self.splits.iter().map(|s| i128::from(s.value.value().num())).sum();
+        let total: i128 = self
+            .splits
+            .iter()
+            .map(|s| i128::from(s.value.value().num()))
+            .sum();
         if total != 0 {
             return Err(Error::invalid(format!(
                 "transaction is unbalanced by {total}/{} {} (sum of split values must be 0)",
@@ -306,8 +320,24 @@ impl<'b> TxBuilder<'b, Unbalanced> {
                 self.currency.iso_code()
             )));
         }
-        let Self { currency, post_date, num, description, notes, splits, .. } = self;
-        Ok(TxBuilder { currency, post_date, num, description, notes, splits, _state: PhantomData })
+        let Self {
+            currency,
+            post_date,
+            num,
+            description,
+            notes,
+            splits,
+            ..
+        } = self;
+        Ok(TxBuilder {
+            currency,
+            post_date,
+            num,
+            description,
+            notes,
+            splits,
+            _state: PhantomData,
+        })
     }
 }
 
@@ -333,7 +363,10 @@ impl NewTransactionEdit {
         let trans = unsafe { sys::xaccMallocTransaction(book) };
         // SAFETY: transacción recién creada.
         unsafe { sys::xaccTransBeginEdit(trans) };
-        Self { trans, committed: false }
+        Self {
+            trans,
+            committed: false,
+        }
     }
     fn commit(mut self) -> *mut sys::Transaction {
         // SAFETY: la edición sigue abierta.
@@ -357,7 +390,10 @@ impl Drop for NewTransactionEdit {
 
 impl<'s> Book<'s, Writable> {
     /// Confirma una transacción cuadrada en un único ciclo de edición.
-    pub fn commit_transaction<'b>(&'b self, tx: TxBuilder<'b, Balanced>) -> Result<Transaction<'b>> {
+    pub fn commit_transaction<'b>(
+        &'b self,
+        tx: TxBuilder<'b, Balanced>,
+    ) -> Result<Transaction<'b>> {
         self.require_writable()?;
         self.require_not_auto_read_only(tx.post_date)?;
 
@@ -405,7 +441,8 @@ impl<'s> Book<'s, Writable> {
         }
         let t = edit.commit();
         // SAFETY: transacción recién confirmada en este libro.
-        unsafe { Transaction::from_raw(t) }.ok_or_else(|| Error::Unavailable("xaccMallocTransaction failed".into()))
+        unsafe { Transaction::from_raw(t) }
+            .ok_or_else(|| Error::Unavailable("xaccMallocTransaction failed".into()))
     }
 
     /// Borra una transacción. Pide `&mut self`: el compilador garantiza que no
@@ -414,10 +451,14 @@ impl<'s> Book<'s, Writable> {
         self.require_writable()?;
         let t = self.transaction(guid)?;
         if let Some(why) = t.read_only_reason() {
-            return Err(Error::precondition(format!("transaction is read-only: {why}")));
+            return Err(Error::precondition(format!(
+                "transaction is read-only: {why}"
+            )));
         }
         if t.is_read_only_by_posted_date() {
-            return Err(Error::precondition("transaction is before the book's auto-read-only threshold"));
+            return Err(Error::precondition(
+                "transaction is before the book's auto-read-only threshold",
+            ));
         }
         if t.has_reconciled_splits() {
             return Err(Error::precondition("transaction has reconciled splits"));

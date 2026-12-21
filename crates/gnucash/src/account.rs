@@ -22,7 +22,10 @@ impl<'b> Account<'b> {
     /// # Safety
     /// `p` debe ser nulo o una cuenta viva del libro prestado por `'b`.
     pub(crate) unsafe fn from_raw(p: *mut sys::Account) -> Option<Self> {
-        NonNull::new(p).map(|ptr| Self { ptr, _b: PhantomData })
+        NonNull::new(p).map(|ptr| Self {
+            ptr,
+            _b: PhantomData,
+        })
     }
     pub(crate) fn raw(self) -> *mut sys::Account {
         self.ptr.as_ptr()
@@ -62,7 +65,9 @@ impl<'b> Account<'b> {
         // SAFETY: lista nueva de cuentas vivas del mismo libro.
         let list = unsafe { OwnedList::from_raw(sys::gnc_account_get_children(self.raw())) };
         // SAFETY: los elementos son cuentas del libro.
-        list.iter().filter_map(|p| unsafe { Account::from_raw(p.cast()) }).collect()
+        list.iter()
+            .filter_map(|p| unsafe { Account::from_raw(p.cast()) })
+            .collect()
     }
     pub fn code(self) -> String {
         // SAFETY: cuenta viva; se copia la cadena.
@@ -150,7 +155,9 @@ impl<'s> Book<'s, Writable> {
         }
         let sep = self.account_separator();
         if spec.name.contains(&sep) {
-            return Err(Error::invalid(format!("account name must not contain the separator '{sep}'")));
+            return Err(Error::invalid(format!(
+                "account name must not contain the separator '{sep}'"
+            )));
         }
         if spec.account_type == AccountType::Root {
             return Err(Error::invalid("cannot create another ROOT account"));
@@ -189,7 +196,8 @@ impl<'s> Book<'s, Writable> {
             sys::xaccAccountSetPlaceholder(acc, spec.placeholder.into());
             sys::gnc_account_append_child(parent.raw(), acc);
             sys::xaccAccountCommitEdit(acc);
-            Account::from_raw(acc).ok_or_else(|| Error::Unavailable("xaccMallocAccount failed".into()))
+            Account::from_raw(acc)
+                .ok_or_else(|| Error::Unavailable("xaccMallocAccount failed".into()))
         }
     }
 }

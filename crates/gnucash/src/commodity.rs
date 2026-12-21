@@ -20,7 +20,10 @@ impl<'b> Commodity<'b> {
     /// # Safety
     /// `p` debe ser nulo o un commodity vivo del libro prestado por `'b`.
     pub(crate) unsafe fn from_raw(p: *mut sys::gnc_commodity) -> Option<Self> {
-        NonNull::new(p).map(|ptr| Self { ptr, _b: PhantomData })
+        NonNull::new(p).map(|ptr| Self {
+            ptr,
+            _b: PhantomData,
+        })
     }
     pub(crate) fn raw(self) -> *mut sys::gnc_commodity {
         self.ptr.as_ptr()
@@ -65,7 +68,10 @@ impl<'b> TryFrom<Commodity<'b>> for Currency<'b> {
     type Error = Error;
     fn try_from(c: Commodity<'b>) -> Result<Self> {
         if !c.is_currency() {
-            return Err(Error::invalid(format!("{} is not a currency", c.mnemonic())));
+            return Err(Error::invalid(format!(
+                "{} is not a currency",
+                c.mnemonic()
+            )));
         }
         Ok(Self(c))
     }
@@ -97,7 +103,10 @@ impl<'b> Money<'b> {
                 commodity.mnemonic()
             ))
         })?;
-        Ok(Self { value: exact, commodity })
+        Ok(Self {
+            value: exact,
+            commodity,
+        })
     }
     pub fn value(self) -> Numeric {
         self.value

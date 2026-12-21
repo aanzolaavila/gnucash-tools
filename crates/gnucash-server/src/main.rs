@@ -13,7 +13,8 @@ use gnucash::{Engine, EngineConfig, SessionMode};
 
 pub mod pb {
     tonic::include_proto!("gnucash.v1");
-    pub const FILE_DESCRIPTOR_SET: &[u8] = tonic::include_file_descriptor_set!("gnucash_descriptor");
+    pub const FILE_DESCRIPTOR_SET: &[u8] =
+        tonic::include_file_descriptor_set!("gnucash_descriptor");
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -78,7 +79,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tonic::transport::Server::builder()
         .add_service(reflection)
         .add_service(pb::book_service_server::BookServiceServer::new(svc.clone()))
-        .add_service(pb::account_service_server::AccountServiceServer::new(svc.clone()))
+        .add_service(pb::account_service_server::AccountServiceServer::new(
+            svc.clone(),
+        ))
         .add_service(pb::transaction_service_server::TransactionServiceServer::new(svc.clone()))
         .add_service(pb::price_service_server::PriceServiceServer::new(svc))
         .serve_with_shutdown(args.listen, shutdown_signal())

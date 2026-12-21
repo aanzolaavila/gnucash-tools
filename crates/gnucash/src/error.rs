@@ -34,7 +34,11 @@ pub enum Error {
 }
 
 fn fmt_msg(m: &str) -> String {
-    if m.is_empty() { String::new() } else { format!(": {m}") }
+    if m.is_empty() {
+        String::new()
+    } else {
+        format!(": {m}")
+    }
 }
 
 /// Clasificación de `QofBackendError` relevante para el llamador.
@@ -85,6 +89,11 @@ impl Error {
             sys::ERR_BACKEND_STORE_EXISTS => BackendErrorKind::StoreExists,
             _ => BackendErrorKind::Other,
         };
-        Self::Backend { context: context.into(), code, kind, message }
+        Self::Backend {
+            context: context.into(),
+            code,
+            kind,
+            message,
+        }
     }
 }

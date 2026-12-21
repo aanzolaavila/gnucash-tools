@@ -2,9 +2,7 @@
 //! completo en el hilo del motor; aquí no hay ni una línea de `unsafe`.
 use std::sync::Arc;
 
-use gnucash::{
-    Engine, NewAccount, NewPrice, PostableAccount, SessionMode, SplitInput, TxBuilder,
-};
+use gnucash::{Engine, NewAccount, NewPrice, PostableAccount, SessionMode, SplitInput, TxBuilder};
 use tonic::{Request, Response, Status};
 
 use crate::convert::{self, find_account};
@@ -27,7 +25,11 @@ impl Services {
         &self,
         f: impl FnOnce(&mut gnucash::EngineCtx) -> gnucash::Result<T> + Send + 'static,
     ) -> Rpc<T> {
-        self.engine.run_async(f).await.map(Response::new).map_err(to_status)
+        self.engine
+            .run_async(f)
+            .await
+            .map(Response::new)
+            .map_err(to_status)
     }
 }
 
@@ -58,7 +60,10 @@ impl pb::book_service_server::BookService for Services {
 
 #[tonic::async_trait]
 impl pb::account_service_server::AccountService for Services {
-    async fn list_accounts(&self, req: Request<pb::ListAccountsRequest>) -> Rpc<pb::ListAccountsResponse> {
+    async fn list_accounts(
+        &self,
+        req: Request<pb::ListAccountsRequest>,
+    ) -> Rpc<pb::ListAccountsResponse> {
         let include_hidden = req.into_inner().include_hidden;
         self.call(move |ctx| {
             ctx.read(|book| {
@@ -76,8 +81,16 @@ impl pb::account_service_server::AccountService for Services {
 
     async fn get_account(&self, req: Request<pb::GetAccountRequest>) -> Rpc<pb::Account> {
         let req = req.into_inner();
-        self.call(move |ctx| ctx.read(|book| Ok(convert::pb_account(find_account(book, req.account, "account")?))))
-            .await
+        self.call(move |ctx| {
+            ctx.read(|book| {
+                Ok(convert::pb_account(find_account(
+                    book,
+                    req.account,
+                    "account",
+                )?))
+            })
+        })
+        .await
     }
 
     async fn create_account(&self, req: Request<pb::CreateAccountRequest>) -> Rpc<pb::Account> {
@@ -86,7 +99,9 @@ impl pb::account_service_server::AccountService for Services {
             ctx.write(|book| {
                 let account_type = convert::account_type(req.r#type)?;
                 let c = req.commodity.unwrap_or_default();
-                let commodity = book.commodity(&c.namespace, &c.mnemonic).map_err(at("commodity"))?;
+                let commodity = book
+                    .commodity(&c.namespace, &c.mnemonic)
+                    .map_err(at("commodity"))?;
                 let parent = match req.parent {
                     Some(p) if p.r#ref.is_some() => Some(find_account(book, Some(p), "parent")?),
                     _ => None,
@@ -109,7 +124,10 @@ impl pb::account_service_server::AccountService for Services {
 
 #[tonic::async_trait]
 impl pb::transaction_service_server::TransactionService for Services {
-    async fn create_transaction(&self, req: Request<pb::CreateTransactionRequest>) -> Rpc<pb::Transaction> {
+    async fn create_transaction(
+        &self,
+        req: Request<pb::CreateTransactionRequest>,
+    ) -> Rpc<pb::Transaction> {
         let req = req.into_inner();
         self.call(move |ctx| {
             ctx.write(|book| {
@@ -138,10 +156,15 @@ impl pb::transaction_service_server::TransactionService for Services {
         .await
     }
 
-    async fn get_transaction(&self, req: Request<pb::GetTransactionRequest>) -> Rpc<pb::Transaction> {
+    async fn get_transaction(
+        &self,
+        req: Request<pb::GetTransactionRequest>,
+    ) -> Rpc<pb::Transaction> {
         let guid = req.into_inner().guid;
-        self.call(move |ctx| ctx.read(|book| Ok(convert::pb_transaction(book.transaction(guid.parse()?)?))))
-            .await
+        self.call(move |ctx| {
+            ctx.read(|book| Ok(convert::pb_transaction(book.transaction(guid.parse()?)?)))
+        })
+        .await
     }
 
     async fn delete_transaction(
@@ -166,7 +189,9 @@ impl pb::price_service_server::PriceService for Services {
         self.call(move |ctx| {
             ctx.write(|book| {
                 let c = req.commodity.unwrap_or_default();
-                let commodity = book.commodity(&c.namespace, &c.mnemonic).map_err(at("commodity"))?;
+                let commodity = book
+                    .commodity(&c.namespace, &c.mnemonic)
+                    .map_err(at("commodity"))?;
                 let price = book.add_price(NewPrice {
                     commodity,
                     currency: book.currency(&req.currency).map_err(at("currency"))?,

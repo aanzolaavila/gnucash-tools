@@ -17,13 +17,17 @@ pub fn numeric(n: Option<pb::Numeric>, field: &str) -> Result<Numeric> {
 }
 
 pub fn opt_numeric(n: Option<pb::Numeric>, field: &str) -> Result<Option<Numeric>> {
-    n.map(|n| Numeric::new(n.num, n.denom).map_err(at(field))).transpose()
+    n.map(|n| Numeric::new(n.num, n.denom).map_err(at(field)))
+        .transpose()
 }
 
 pub fn date(d: Option<pb::Date>, field: &str) -> Result<Date> {
     let d = required(d, field)?;
     let bad = || Error::InvalidArgument(format!("{field}: invalid date"));
-    let (m, day) = (u32::try_from(d.month).map_err(|_| bad())?, u32::try_from(d.day).map_err(|_| bad())?);
+    let (m, day) = (
+        u32::try_from(d.month).map_err(|_| bad())?,
+        u32::try_from(d.day).map_err(|_| bad())?,
+    );
     Date::new(d.year, m, day).map_err(|_| bad())
 }
 
@@ -32,7 +36,9 @@ pub fn account_ref(r: Option<pb::AccountRef>, field: &str) -> Result<AccountRef>
     match r.and_then(|r| r.r#ref) {
         Some(Ref::Guid(g)) => Ok(AccountRef::Guid(g.parse().map_err(at(field))?)),
         Some(Ref::FullName(n)) => Ok(AccountRef::FullName(n)),
-        None => Err(Error::InvalidArgument(format!("{field}: guid or full_name is required"))),
+        None => Err(Error::InvalidArgument(format!(
+            "{field}: guid or full_name is required"
+        ))),
     }
 }
 
@@ -62,7 +68,9 @@ pub fn account_type(t: i32) -> Result<AccountType> {
         P::Payable => AccountType::Payable,
         P::Trading => AccountType::Trading,
         P::Root | P::Unspecified => {
-            return Err(Error::InvalidArgument("type is required and cannot be ROOT".into()));
+            return Err(Error::InvalidArgument(
+                "type is required and cannot be ROOT".into(),
+            ));
         }
     })
 }
@@ -92,11 +100,18 @@ fn pb_account_type(t: Option<AccountType>) -> pb::AccountType {
 }
 
 fn pb_numeric(n: Numeric) -> pb::Numeric {
-    pb::Numeric { num: n.num(), denom: n.denom() }
+    pb::Numeric {
+        num: n.num(),
+        denom: n.denom(),
+    }
 }
 
 fn pb_date(d: Option<Date>) -> Option<pb::Date> {
-    d.map(|d| pb::Date { year: d.year(), month: d.month() as i32, day: d.day() as i32 })
+    d.map(|d| pb::Date {
+        year: d.year(),
+        month: d.month() as i32,
+        day: d.day() as i32,
+    })
 }
 
 pub fn pb_account(a: Account<'_>) -> pb::Account {
@@ -105,7 +120,10 @@ pub fn pb_account(a: Account<'_>) -> pb::Account {
         name: a.name(),
         full_name: a.full_name(),
         r#type: pb_account_type(a.account_type()).into(),
-        commodity: a.commodity().map(|c| pb::CommodityRef { namespace: c.namespace(), mnemonic: c.mnemonic() }),
+        commodity: a.commodity().map(|c| pb::CommodityRef {
+            namespace: c.namespace(),
+            mnemonic: c.mnemonic(),
+        }),
         parent_guid: a.parent().map(|p| p.guid().to_string()).unwrap_or_default(),
         code: a.code(),
         description: a.description(),
@@ -146,7 +164,10 @@ pub fn pb_transaction(t: Transaction<'_>) -> pb::Transaction {
 pub fn pb_price(p: PriceInfo) -> pb::Price {
     pb::Price {
         guid: p.guid.to_string(),
-        commodity: Some(pb::CommodityRef { namespace: p.commodity_namespace, mnemonic: p.commodity_mnemonic }),
+        commodity: Some(pb::CommodityRef {
+            namespace: p.commodity_namespace,
+            mnemonic: p.commodity_mnemonic,
+        }),
         currency: p.currency,
         date: pb_date(p.date),
         value: Some(pb_numeric(p.value)),

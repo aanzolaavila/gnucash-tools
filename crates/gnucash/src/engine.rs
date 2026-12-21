@@ -38,7 +38,9 @@ impl EngineConfig {
     /// URI sin credenciales, apta para logs y respuestas.
     pub fn public_uri(&self) -> String {
         match (self.uri.find("://"), self.uri.rfind('@')) {
-            (Some(s), Some(at)) if at > s => format!("{}***{}", &self.uri[..s + 3], &self.uri[at..]),
+            (Some(s), Some(at)) if at > s => {
+                format!("{}***{}", &self.uri[..s + 3], &self.uri[at..])
+            }
             _ => self.uri.clone(),
         }
     }
@@ -68,7 +70,9 @@ impl Engine {
         ffi::cstring("uri", &config.uri)?; // validar antes de arrancar el hilo
         let (uri, mode, create) = (config.uri.clone(), config.mode, config.create_if_missing);
         if STARTED.swap(true, Ordering::SeqCst) {
-            return Err(Error::Unavailable("the GnuCash engine can only be started once per process".into()));
+            return Err(Error::Unavailable(
+                "the GnuCash engine can only be started once per process".into(),
+            ));
         }
 
         let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
@@ -112,7 +116,12 @@ impl Engine {
             .recv()
             .map_err(|_| Error::Unavailable("engine thread died during startup".into()))?;
         match version {
-            Ok(version) => Ok(Self { jobs: Some(jobs_tx), thread: Some(thread), config, version }),
+            Ok(version) => Ok(Self {
+                jobs: Some(jobs_tx),
+                thread: Some(thread),
+                config,
+                version,
+            }),
             Err(e) => {
                 let _ = thread.join();
                 Err(e)
@@ -150,7 +159,8 @@ impl Engine {
     ) -> Result<R> {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.submit(f, tx)?;
-        rx.blocking_recv().map_err(|_| Error::Unavailable("engine dropped the job".into()))?
+        rx.blocking_recv()
+            .map_err(|_| Error::Unavailable("engine dropped the job".into()))?
     }
 
     /// Igual que [`Engine::run`] pero sin bloquear el ejecutor async.
@@ -160,7 +170,8 @@ impl Engine {
     ) -> Result<R> {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.submit(f, tx)?;
-        rx.await.map_err(|_| Error::Unavailable("engine dropped the job".into()))?
+        rx.await
+            .map_err(|_| Error::Unavailable("engine dropped the job".into()))?
     }
 }
 
@@ -182,7 +193,10 @@ pub struct EngineCtx {
 impl EngineCtx {
     /// Lectura. El libro solo vive dentro de `f` (lifetime de rango superior),
     /// así que ningún handle puede escapar en el resultado.
-    pub fn read<R>(&mut self, f: impl for<'s> FnOnce(&Book<'s, ReadOnly>) -> Result<R>) -> Result<R> {
+    pub fn read<R>(
+        &mut self,
+        f: impl for<'s> FnOnce(&Book<'s, ReadOnly>) -> Result<R>,
+    ) -> Result<R> {
         self.session.open(false)?;
         // SAFETY: el libro pertenece a la sesión abierta y solo se usa en `f`.
         let book = unsafe { Book::<ReadOnly>::from_raw(self.session.book()) };
@@ -193,7 +207,10 @@ impl EngineCtx {
 
     /// Escritura. Si `f` tiene éxito, se verifican errores del backend y se
     /// persiste. Las operaciones destructivas piden `&mut Book`.
-    pub fn write<R>(&mut self, f: impl for<'s> FnOnce(&mut Book<'s, Writable>) -> Result<R>) -> Result<R> {
+    pub fn write<R>(
+        &mut self,
+        f: impl for<'s> FnOnce(&mut Book<'s, Writable>) -> Result<R>,
+    ) -> Result<R> {
         self.session.open(true)?;
         let r = {
             // SAFETY: el libro pertenece a la sesión abierta y solo se usa en `f`.

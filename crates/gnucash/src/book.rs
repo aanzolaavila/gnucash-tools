@@ -57,7 +57,10 @@ impl<M: Mode> Book<'_, M> {
     /// `ptr` debe ser el libro de una sesión abierta en este hilo, que siga
     /// abierta mientras viva el `Book`.
     pub(crate) unsafe fn from_raw(ptr: NonNull<sys::QofBook>) -> Self {
-        Self { ptr, _marker: PhantomData }
+        Self {
+            ptr,
+            _marker: PhantomData,
+        }
     }
 
     pub(crate) fn raw(&self) -> *mut sys::QofBook {
@@ -75,10 +78,14 @@ impl<M: Mode> Book<'_, M> {
     pub fn accounts(&self) -> Vec<Account<'_>> {
         // SAFETY: devuelve una lista nueva de punteros a cuentas vivas.
         let list = unsafe {
-            ffi::OwnedList::from_raw(sys::gnc_account_get_descendants_sorted(self.root_account().raw()))
+            ffi::OwnedList::from_raw(sys::gnc_account_get_descendants_sorted(
+                self.root_account().raw(),
+            ))
         };
         // SAFETY: los elementos son cuentas del libro.
-        list.iter().filter_map(|p| unsafe { Account::from_raw(p.cast()) }).collect()
+        list.iter()
+            .filter_map(|p| unsafe { Account::from_raw(p.cast()) })
+            .collect()
     }
 
     pub fn account(&self, r: &AccountRef) -> Result<Account<'_>> {
@@ -86,27 +93,42 @@ impl<M: Mode> Book<'_, M> {
             AccountRef::Guid(g) => {
                 let g = g.to_sys();
                 // SAFETY: GUID local válido; libro vivo.
-                (unsafe { sys::xaccAccountLookup(&g, self.raw()) }, g_label(r))
+                (
+                    unsafe { sys::xaccAccountLookup(&g, self.raw()) },
+                    g_label(r),
+                )
             }
             AccountRef::FullName(name) => {
                 let c = ffi::cstring("account.full_name", name)?;
                 // SAFETY: raíz viva; cadena válida.
-                let p = unsafe { sys::gnc_account_lookup_by_full_name(self.root_account().raw(), c.as_ptr()) };
+                let p = unsafe {
+                    sys::gnc_account_lookup_by_full_name(self.root_account().raw(), c.as_ptr())
+                };
                 (p, name.clone())
             }
         };
         // SAFETY: nulo o cuenta del libro.
-        unsafe { Account::from_raw(p) }.ok_or_else(|| Error::not_found(format!("account '{label}' not found")))
+        unsafe { Account::from_raw(p) }
+            .ok_or_else(|| Error::not_found(format!("account '{label}' not found")))
     }
 
     pub fn commodity(&self, namespace: &str, mnemonic: &str) -> Result<Commodity<'_>> {
         if namespace.is_empty() || mnemonic.is_empty() {
-            return Err(Error::invalid("commodity namespace and mnemonic are required"));
+            return Err(Error::invalid(
+                "commodity namespace and mnemonic are required",
+            ));
         }
-        let (ns, mn) = (ffi::cstring("namespace", namespace)?, ffi::cstring("mnemonic", mnemonic)?);
+        let (ns, mn) = (
+            ffi::cstring("namespace", namespace)?,
+            ffi::cstring("mnemonic", mnemonic)?,
+        );
         // SAFETY: libro vivo; cadenas válidas.
         let p = unsafe {
-            sys::gnc_commodity_table_lookup(sys::gnc_commodity_table_get_table(self.raw()), ns.as_ptr(), mn.as_ptr())
+            sys::gnc_commodity_table_lookup(
+                sys::gnc_commodity_table_get_table(self.raw()),
+                ns.as_ptr(),
+                mn.as_ptr(),
+            )
         };
         // SAFETY: nulo o commodity del libro.
         unsafe { Commodity::from_raw(p) }
@@ -124,7 +146,8 @@ impl<M: Mode> Book<'_, M> {
         // SAFETY: GUID local válido; libro vivo.
         let p = unsafe { sys::xaccTransLookup(&g, self.raw()) };
         // SAFETY: nulo o transacción del libro.
-        unsafe { Transaction::from_raw(p) }.ok_or_else(|| Error::not_found(format!("transaction {guid} not found")))
+        unsafe { Transaction::from_raw(p) }
+            .ok_or_else(|| Error::not_found(format!("transaction {guid} not found")))
     }
 
     /// Bandera de solo lectura del propio libro (p. ej. sesión `READ_ONLY`).

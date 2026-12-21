@@ -94,7 +94,10 @@ impl Numeric {
         sys::gnc_numeric_new(self.num, self.denom)
     }
     pub(crate) fn from_sys(n: sys::gnc_numeric) -> Self {
-        Self { num: n.num, denom: n.denom }
+        Self {
+            num: n.num,
+            denom: n.denom,
+        }
     }
 
     /// Convierte a denominador `fraction` sin redondear: si no es exacto, error.
@@ -135,9 +138,15 @@ impl Date {
             _ => 0,
         };
         if !(1..=9999).contains(&year) || day == 0 || day > max {
-            return Err(Error::invalid(format!("invalid date {year:04}-{month:02}-{day:02}")));
+            return Err(Error::invalid(format!(
+                "invalid date {year:04}-{month:02}-{day:02}"
+            )));
         }
-        Ok(Self { year, month: month as u8, day: day as u8 })
+        Ok(Self {
+            year,
+            month: month as u8,
+            day: day as u8,
+        })
     }
     pub fn year(self) -> i32 {
         self.year
@@ -240,7 +249,9 @@ impl AccountType {
     pub(crate) fn from_sys(t: sys::GNCAccountType) -> Option<Self> {
         use AccountType::*;
         Some(match t {
-            sys::ACCT_TYPE_BANK | sys::ACCT_TYPE_CHECKING | sys::ACCT_TYPE_SAVINGS
+            sys::ACCT_TYPE_BANK
+            | sys::ACCT_TYPE_CHECKING
+            | sys::ACCT_TYPE_SAVINGS
             | sys::ACCT_TYPE_MONEYMRKT => Bank,
             sys::ACCT_TYPE_CASH => Cash,
             sys::ACCT_TYPE_ASSET => Asset,
@@ -314,7 +325,10 @@ mod tests {
         let n = Numeric::new(4550, 100).unwrap();
         assert_eq!(n.exact_in(100), Some(n));
         assert_eq!(Numeric::new(1001, 1000).unwrap().exact_in(100), None);
-        assert_eq!(Numeric::new(45, 10).unwrap().exact_in(100).unwrap().num(), 450);
+        assert_eq!(
+            Numeric::new(45, 10).unwrap().exact_in(100).unwrap().num(),
+            450
+        );
         assert!(Numeric::new(1, 0).is_err());
     }
 }

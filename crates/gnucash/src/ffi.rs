@@ -85,7 +85,10 @@ impl ListIter<'_> {
     /// `head` debe ser nulo o una `GList` válida que no se modifique mientras
     /// dure el iterador.
     pub(crate) unsafe fn new(head: *const sys::GList) -> Self {
-        Self { node: head, _list: PhantomData }
+        Self {
+            node: head,
+            _list: PhantomData,
+        }
     }
 }
 

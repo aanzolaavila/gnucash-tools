@@ -29,7 +29,9 @@ pub(crate) struct BookSession {
 
 impl BookSession {
     pub(crate) fn new(uri: &str, mode: SessionMode, read_only: bool, create: bool) -> Result<Self> {
-        let is_sql = ["sqlite3://", "mysql://", "postgres://"].iter().any(|p| uri.starts_with(p));
+        let is_sql = ["sqlite3://", "mysql://", "postgres://"]
+            .iter()
+            .any(|p| uri.starts_with(p));
         Ok(Self {
             uri: ffi::cstring("uri", uri)?,
             is_sql,
@@ -49,7 +51,8 @@ impl BookSession {
     pub(crate) fn book(&self) -> NonNull<sys::QofBook> {
         let s = self.session.expect("session not open");
         // SAFETY: la sesión está viva; toda sesión tiene libro.
-        NonNull::new(unsafe { sys::qof_session_get_book(s.as_ptr()) }).expect("session without book")
+        NonNull::new(unsafe { sys::qof_session_get_book(s.as_ptr()) })
+            .expect("session without book")
     }
 
     fn take_error(&mut self, context: &str) -> Result<()> {
@@ -69,7 +72,8 @@ impl BookSession {
     fn begin(&mut self, mode: sys::SessionOpenMode) -> Result<()> {
         // SAFETY: qof_book_new crea un libro cuyo dueño pasa a ser la sesión.
         let raw = unsafe { sys::qof_session_new(sys::qof_book_new()) };
-        let s = NonNull::new(raw).ok_or_else(|| Error::Unavailable("qof_session_new failed".into()))?;
+        let s =
+            NonNull::new(raw).ok_or_else(|| Error::Unavailable("qof_session_new failed".into()))?;
         // SAFETY: sesión recién creada y URI válida.
         unsafe { sys::qof_session_begin(s.as_ptr(), self.uri.as_ptr(), mode) };
         self.session = Some(s);
@@ -91,10 +95,17 @@ impl BookSession {
 
         // En per-request las lecturas no toman el lock (funcionan con la GUI abierta).
         let ro = self.read_only || (self.mode == SessionMode::PerRequest && !for_write);
-        let mode = if ro { sys::SessionOpenMode::SESSION_READ_ONLY } else { sys::SessionOpenMode::SESSION_NORMAL_OPEN };
+        let mode = if ro {
+            sys::SessionOpenMode::SESSION_READ_ONLY
+        } else {
+            sys::SessionOpenMode::SESSION_NORMAL_OPEN
+        };
         match self.begin(mode) {
             Ok(()) => {}
-            Err(Error::Backend { kind: BackendErrorKind::NotFound, .. }) if self.create_if_missing && !ro => {
+            Err(Error::Backend {
+                kind: BackendErrorKind::NotFound,
+                ..
+            }) if self.create_if_missing && !ro => {
                 return self.create();
             }
             Err(e) => return Err(e),
