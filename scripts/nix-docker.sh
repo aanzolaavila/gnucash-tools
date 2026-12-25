@@ -26,11 +26,19 @@ fi
 
 tty=()
 [[ -t 0 && -t 1 ]] && tty=(-it)
+
+# En un `git worktree`, `.git` es un archivo que apunta al repositorio común
+# por ruta absoluta del host. Nix (libgit2) necesita ver ambas rutas tal cual.
+worktree=()
+if [[ -f .git ]]; then
+  common="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
+  worktree=(-v "$common:$common" -v "$PWD:$PWD")
+fi
 # El sandbox de Nix usa namespaces de usuario/montaje/red: el perfil seccomp
 # por defecto de Docker los bloquea, crear montajes requiere CAP_SYS_ADMIN, y
 # montar un /proc nuevo exige que el del contenedor no tenga rutas enmascaradas.
 # Es menos que --privileged: sin acceso a los dispositivos del host.
-exec docker run --rm "${tty[@]}" ${DOCKER_ARGS:-} \
+exec docker run --rm "${tty[@]}" "${worktree[@]}" ${DOCKER_ARGS:-} \
   --cap-add SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
   --security-opt systempaths=unconfined \
   -v "$PWD":/work -w /work \

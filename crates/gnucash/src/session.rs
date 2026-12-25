@@ -157,16 +157,38 @@ impl BookSession {
     pub(crate) fn flush(&mut self) -> Result<()> {
         self.take_error("committing changes")?;
         if !self.is_sql {
-            if let Some(s) = self.session {
-                // SAFETY: sesión viva.
-                unsafe { sys::qof_session_save(s.as_ptr(), None) };
-            }
-            self.take_error("saving book")?;
+            self.save_xml()?;
             tracing::debug!("book saved");
         } else {
             tracing::debug!("changes committed to the database");
         }
         Ok(())
+    }
+
+    /// Guarda un libro XML. Hallazgo: antes de escribir, el backend hace una
+    /// copia `<libro>.<AAAAMMDDhhmmss>.gnucash` con resolución de segundos; si
+    /// ya existe (otro `save` en el mismo segundo) el save falla con
+    /// `ERR_FILEIO_BACKUP_ERROR` sin haber tocado el archivo. Se reintenta una
+    /// vez al empezar el segundo siguiente.
+    fn save_xml(&mut self) -> Result<()> {
+        let Some(s) = self.session else { return Ok(()) };
+        // SAFETY: sesión viva.
+        unsafe { sys::qof_session_save(s.as_ptr(), None) };
+        // SAFETY: sesión viva.
+        if unsafe { sys::qof_session_get_error(s.as_ptr()) } == sys::ERR_FILEIO_BACKUP_ERROR {
+            // SAFETY: sesión viva; se descarta el error que se va a reintentar.
+            unsafe { sys::qof_session_pop_error(s.as_ptr()) };
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
+            let wait = std::time::Duration::from_secs(1)
+                .saturating_sub(std::time::Duration::from_nanos(now.subsec_nanos().into()));
+            tracing::debug!(?wait, "backup name taken in this second: retrying the save");
+            std::thread::sleep(wait + std::time::Duration::from_millis(10));
+            // SAFETY: sesión viva.
+            unsafe { sys::qof_session_save(s.as_ptr(), None) };
+        }
+        self.take_error("saving book")
     }
 
     /// Cierra la sesión y libera el lock del libro.
