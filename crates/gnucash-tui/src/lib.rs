@@ -4,6 +4,7 @@
 //! produce una [`app::Action`] que `main` ejecuta contra el servidor con
 //! [`client::Client`]. Así el comportamiento se prueba sin red, con
 //! `ratatui::backend::TestBackend`.
+#![forbid(unsafe_code)]
 
 pub mod app;
 pub mod client;

@@ -8,11 +8,11 @@ def allowed: ["gnucash-sys", "gnucash"];
   | {name: .package.id.name, unsafe: used, forbids: .unsafety.forbids_unsafe}] as $ours
 | ([.packages[] | select(ours | not) | select(used > 0)] | length) as $deps
 | ($ours | map(select(.unsafe > 0 and (.name | IN(allowed[]) | not)))) as $bad
-| ($ours | map(select(.name == "gnucash-server" and (.forbids | not)))) as $noforbid
+| ($ours | map(select((.name | IN("gnucash-server", "gnucash-tui")) and (.forbids | not)))) as $noforbid
 | ($ours[] | "\(.name): \(.unsafe) usos de unsafe\(if .forbids then " (forbid(unsafe_code))" else "" end)"),
   "dependencias externas con unsafe: \($deps)",
   if ($bad | length) > 0 then
     ("ERROR: unsafe fuera de gnucash/gnucash-sys: \($bad | map(.name) | join(", "))\n" | halt_error(1))
   elif ($noforbid | length) > 0 then
-    ("ERROR: gnucash-server no declara #![forbid(unsafe_code)]\n" | halt_error(1))
+    ("ERROR: \($noforbid | map(.name) | join(", ")) no declara #![forbid(unsafe_code)]\n" | halt_error(1))
   else "OK: unsafe confinado a gnucash y gnucash-sys" end

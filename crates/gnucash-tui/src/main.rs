@@ -1,4 +1,5 @@
 //! gnucash-tui: interfaz de terminal estilo GnuCash sobre el gnucash-engine-server.
+#![forbid(unsafe_code)]
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use clap::Parser;

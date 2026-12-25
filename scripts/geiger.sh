@@ -4,12 +4,18 @@
 # Política (ADR 0002): en el código del proyecto, `unsafe` solo puede estar en
 #   - gnucash-sys: bindings generados por bindgen;
 #   - gnucash: el wrapper, el único lugar con unsafe escrito a mano;
-# y gnucash-server debe declarar #![forbid(unsafe_code)].
+# y gnucash-server y gnucash-tui deben declarar #![forbid(unsafe_code)].
 # El unsafe de dependencias externas se reporta pero no hace fallar el check.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Directorio de build propio: geiger lee los .d de dep-info, y un `cargo`
+# corrido en el host deja ahí rutas que no existen dentro del contenedor.
 exec scripts/nix-docker.sh develop -c sh -euc '
-  cargo geiger --manifest-path "$PWD/crates/gnucash-server/Cargo.toml" \
-    --all-targets --output-format Json --quiet >| target/geiger.json 2>| target/geiger.log
-  jq -r -f scripts/geiger.jq target/geiger.json
+  export CARGO_TARGET_DIR="$PWD/target/geiger"
+  for c in gnucash-server gnucash-tui; do
+    echo "== $c"
+    cargo geiger --manifest-path "$PWD/crates/$c/Cargo.toml" \
+      --all-targets --output-format Json --quiet >| target/geiger-$c.json 2>| target/geiger-$c.log
+    jq -r -f scripts/geiger.jq target/geiger-$c.json
+  done
 '
