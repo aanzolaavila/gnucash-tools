@@ -188,6 +188,20 @@ fn invoice_is_posted_and_paid() {
                 assert!(c.balance().is_zero());
                 let bank = b.account(&AccountRef::FullName("Activos:Banco".into()))?;
                 assert_eq!(bank.balance(), n(12550, 100));
+                // Más decimales que la moneda: se rechaza, no se redondea.
+                let mut sub_cent = pay(0);
+                sub_cent.amount = n(10005, 1000);
+                let e = b.apply_payment(sub_cent).unwrap_err();
+                assert!(
+                    matches!(&e, Error::InvalidArgument(m) if m.starts_with("amount: ")),
+                    "{e}"
+                );
+                assert_eq!(bank.balance(), n(12550, 100));
+                // Otro denominador pero exacto en centavos: se acepta.
+                let mut exact = pay(0);
+                exact.amount = n(10050, 1000);
+                b.apply_payment(exact)?;
+                assert_eq!(bank.balance(), n(13555, 100));
                 assert!(matches!(
                     b.apply_payment(pay(0)),
                     Err(Error::InvalidArgument(_))

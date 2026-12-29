@@ -425,3 +425,98 @@ fn lots_group_splits() {
         [lot_guid.clone(), lot_guid]
     );
 }
+
+/// Activa "días hasta solo lectura" (propiedades del libro) directamente en el
+/// archivo, como lo guarda la GUI.
+fn set_auto_read_only_days(path: &std::path::Path, days: f64) {
+    let (a, b) = ("1".repeat(32), "2".repeat(32));
+    let key = "options/Accounts/Day Threshold for Read-Only Transactions (red line)";
+    let db = rusqlite::Connection::open(path).unwrap();
+    db.execute(
+        "insert into slots(obj_guid, name, slot_type, guid_val)
+         select guid, 'options', 9, ?1 from books",
+        [&a],
+    )
+    .unwrap();
+    db.execute(
+        "insert into slots(obj_guid, name, slot_type, guid_val)
+         values (?1, 'options/Accounts', 9, ?2)",
+        [&a, &b],
+    )
+    .unwrap();
+    db.execute(
+        "insert into slots(obj_guid, name, slot_type, double_val) values (?1, ?2, 2, ?3)",
+        rusqlite::params![b, key, days],
+    )
+    .unwrap();
+}
+
+#[test]
+fn auto_read_only_threshold_blocks_reconcile_lots_and_delete() {
+    // per-request: cada operación relee el libro, y con él el umbral.
+    let f = start(SessionMode::PerRequest, true);
+    seed(&f.engine);
+    let (tx, split, lot) = f
+        .engine
+        .run(|ctx| {
+            ctx.write(|b| {
+                let leg = |name: &str, cents| -> Result<SplitInput<'_>> {
+                    Ok(SplitInput {
+                        account: PostableAccount::try_from(acc(b, name))?,
+                        value: n(cents, 100),
+                        amount: None,
+                        memo: String::new(),
+                        action: String::new(),
+                    })
+                };
+                let tx = TxBuilder::new(b.currency("USD")?, Date::new(2020, 1, 1)?)
+                    .split(leg("Gastos:Comida", 500)?)?
+                    .split(leg("Activos:Banco", -500)?)?
+                    .balance()?;
+                let t = b.commit_transaction(tx)?.transaction;
+                let s = t.splits()[0];
+                let lot = b.create_lot(s.account().unwrap(), "Lote")?;
+                Ok((t.guid(), s.guid(), lot.guid()))
+            })
+        })
+        .unwrap();
+    // Sin umbral, la transacción vieja se puede conciliar.
+    f.engine
+        .run(move |ctx| {
+            ctx.write(|b| {
+                b.set_reconcile_state(split, ReconcileState::Cleared, None)
+                    .map(|_| ())
+            })
+        })
+        .unwrap();
+
+    set_auto_read_only_days(&f.path, 30.0);
+    let errors = f
+        .engine
+        .run(move |ctx| {
+            ctx.write(|b| {
+                assert!(b.auto_read_only_before().is_some());
+                Ok([
+                    b.set_reconcile_state(split, ReconcileState::New, None)
+                        .err(),
+                    b.add_split_to_lot(lot, split).err(),
+                    b.delete_transaction(tx).err(),
+                ])
+            })
+        })
+        .unwrap();
+    for e in errors {
+        assert!(
+            matches!(&e, Some(Error::FailedPrecondition(m)) if m.contains("auto-read-only")),
+            "{e:?}"
+        );
+    }
+    assert_eq!(count(&f.path, "transactions"), 1);
+    assert_eq!(
+        query(
+            &f.path,
+            "select reconcile_state from splits order by reconcile_state"
+        ),
+        ["c", "n"]
+    );
+}
