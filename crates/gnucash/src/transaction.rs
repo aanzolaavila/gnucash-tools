@@ -671,6 +671,9 @@ impl<'s> Book<'s, Writable> {
     ///    idempotencia, claves repetidas dentro del lote).
     /// 2. Se confirman en orden, revisando el backend tras cada una. Si el
     ///    backend falla, se destruyen las ya creadas del lote, en orden inverso.
+    ///
+    /// Si el proceso muere a mitad, en SQL el lote puede quedar incompleto:
+    /// reintentarlo con claves de idempotencia lo completa (ADR 0001).
     pub fn commit_batch<'b>(
         &'b self,
         txs: Vec<TxBuilder<'b, Balanced>>,

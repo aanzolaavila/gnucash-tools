@@ -181,6 +181,43 @@ fn batches_are_atomic() {
     assert!(matches!(err, Error::InvalidArgument(_)));
 }
 
+/// Si el proceso muere a mitad de un lote, en SQL quedan las transacciones ya
+/// confirmadas (ADR 0001). Reintentar el lote con sus claves crea solo el resto.
+#[test]
+fn retrying_an_interrupted_batch_completes_it() {
+    // per-request: el reintento relee el libro del archivo, como tras reiniciar.
+    let f = start(SessionMode::PerRequest, true);
+    seed(&f.engine);
+    // Lo que deja la caída: solo la primera del lote llegó al archivo.
+    f.engine
+        .run(|ctx| {
+            ctx.write(|b| {
+                let tx = usd_tx(b, "Activos:Banco", "Gastos:Comida", 100, 1, "lote-1")?;
+                b.commit_transaction(tx).map(|_| ())
+            })
+        })
+        .unwrap();
+
+    let retry = || {
+        f.engine
+            .run(|ctx| {
+                ctx.write(|b| {
+                    let txs = vec![
+                        usd_tx(b, "Activos:Banco", "Gastos:Comida", 100, 1, "lote-1")?,
+                        usd_tx(b, "Activos:Banco", "Gastos:Comida", 200, 2, "lote-2")?,
+                        usd_tx(b, "Activos:Banco", "Gastos:Comida", 300, 3, "lote-3")?,
+                    ];
+                    let done = b.commit_batch(txs)?;
+                    Ok(done.iter().map(|c| c.replayed).collect::<Vec<_>>())
+                })
+            })
+            .unwrap()
+    };
+    assert_eq!(retry(), [true, false, false]);
+    assert_eq!(retry(), [true, true, true], "repetirlo no duplica nada");
+    assert_eq!(count(&f.path, "transactions"), 3);
+}
+
 fn acc<'b>(b: &'b Book<'_, Writable>, name: &str) -> Account<'b> {
     b.account(&AccountRef::FullName(name.into())).unwrap()
 }
