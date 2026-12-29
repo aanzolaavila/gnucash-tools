@@ -395,7 +395,9 @@ const (
 type TransactionServiceClient interface {
 	CreateTransaction(ctx context.Context, in *CreateTransactionRequest, opts ...grpc.CallOption) (*Transaction, error)
 	// Lote atómico: se crean todas o ninguna. Se valida todo antes de escribir;
-	// si el backend falla a mitad, se deshacen las ya creadas.
+	// si el backend falla a mitad, se deshacen las ya creadas. Si el servidor se
+	// cae a mitad, en backends SQL el lote puede quedar incompleto: reintentarlo
+	// con la misma idempotency_key en cada transacción crea solo las que faltan.
 	BatchCreateTransactions(ctx context.Context, in *BatchCreateTransactionsRequest, opts ...grpc.CallOption) (*BatchCreateTransactionsResponse, error)
 	GetTransaction(ctx context.Context, in *GetTransactionRequest, opts ...grpc.CallOption) (*Transaction, error)
 	DeleteTransaction(ctx context.Context, in *DeleteTransactionRequest, opts ...grpc.CallOption) (*DeleteTransactionResponse, error)
@@ -467,7 +469,9 @@ func (c *transactionServiceClient) SetReconcileState(ctx context.Context, in *Se
 type TransactionServiceServer interface {
 	CreateTransaction(context.Context, *CreateTransactionRequest) (*Transaction, error)
 	// Lote atómico: se crean todas o ninguna. Se valida todo antes de escribir;
-	// si el backend falla a mitad, se deshacen las ya creadas.
+	// si el backend falla a mitad, se deshacen las ya creadas. Si el servidor se
+	// cae a mitad, en backends SQL el lote puede quedar incompleto: reintentarlo
+	// con la misma idempotency_key en cada transacción crea solo las que faltan.
 	BatchCreateTransactions(context.Context, *BatchCreateTransactionsRequest) (*BatchCreateTransactionsResponse, error)
 	GetTransaction(context.Context, *GetTransactionRequest) (*Transaction, error)
 	DeleteTransaction(context.Context, *DeleteTransactionRequest) (*DeleteTransactionResponse, error)

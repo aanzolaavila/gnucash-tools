@@ -5,7 +5,7 @@ use std::ptr::NonNull;
 use gnucash_sys as sys;
 
 use crate::error::{BackendErrorKind, Error, Result};
-use crate::events::Mute;
+use crate::events;
 use crate::ffi;
 
 /// Cómo se mantiene abierto el libro.
@@ -97,7 +97,6 @@ impl BookSession {
         if self.session.is_some() && (!for_write || !self.opened_read_only) {
             return Ok(());
         }
-        let _mute = Mute::new(); // cargar el libro no es un cambio
         self.close();
 
         // En per-request las lecturas no toman el lock (funcionan con la GUI abierta).
@@ -128,6 +127,7 @@ impl BookSession {
             return Err(e);
         }
         self.opened_read_only = ro;
+        events::publish_book(Some(self.book())); // ya cargado
         tracing::debug!(elapsed = ?start.elapsed(), "book loaded");
         Ok(())
     }
@@ -151,6 +151,7 @@ impl BookSession {
             return Err(e);
         }
         self.opened_read_only = false;
+        events::publish_book(Some(book));
         tracing::info!(uri = %self.log_uri, "new book created");
         Ok(())
     }
@@ -196,7 +197,7 @@ impl BookSession {
     /// Cierra la sesión y libera el lock del libro.
     pub(crate) fn close(&mut self) {
         if let Some(s) = self.session.take() {
-            let _mute = Mute::new(); // destruir la copia en memoria tampoco
+            events::publish_book(None); // destruir la copia en memoria no es un cambio
             // SAFETY: sesión viva; tras destroy no se vuelve a usar.
             unsafe {
                 sys::qof_session_end(s.as_ptr());

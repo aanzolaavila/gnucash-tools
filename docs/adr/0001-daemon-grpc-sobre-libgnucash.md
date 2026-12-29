@@ -91,14 +91,14 @@ clientes (Python, Go, TS…) ──gRPC──▶ gnucash-engine-server
 
 ## Alcance
 
-**v1 (este esqueleto):**
+**v1:**
 
 - `GetBookInfo`
 - `ListAccounts`, `GetAccount`, `CreateAccount`
 - `CreateTransaction`, `GetTransaction`, `DeleteTransaction`
 - `AddPrice`
 
-**Siguiente:**
+**Después de la v1** (todo implementado, salvo los reportes):
 
 1. Clave de idempotencia por transacción (slot KVP) para reintentos seguros de
    las integraciones.
@@ -140,9 +140,9 @@ como stream gRPC, con un filtro opcional por tipo de entidad. No hay replay:
 un cliente ve solo los eventos posteriores a la apertura del stream. Un
 cliente que se atrasa más de 1024 eventos recibe `DATA_LOSS` y debe releer.
 Los eventos los genera este proceso: los cambios que otra aplicación haga al
-archivo no aparecen. Abrir y cerrar el libro no publica eventos: el motor
-emite varios por objeto al cargarlo y destruirlo, y en `per-request` eso pasa
-en cada RPC, así que el handler los descarta.
+archivo no aparecen. Solo se publican eventos del libro abierto, y no los de
+cargarlo y destruirlo (en `per-request`, en cada RPC) ni los de los libros
+auxiliares que el motor crea por dentro, p. ej. al publicar una factura.
 
 ### Reportes: fuera de alcance
 
