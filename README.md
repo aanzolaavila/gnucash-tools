@@ -9,6 +9,7 @@ Diseño y decisiones:
 - [ADR 0001](docs/adr/0001-daemon-grpc-sobre-libgnucash.md): daemon gRPC fuera de proceso
 - [ADR 0002](docs/adr/0002-servidor-en-rust.md): implementación en Rust; las invariantes del motor como tipos
 - [ADR 0003](docs/adr/0003-build-reproducible-con-nix.md): build reproducible con Nix dentro de Docker
+- [ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md) (propuesto): servidor MCP como cliente del API gRPC
 
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
