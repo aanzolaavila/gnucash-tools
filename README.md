@@ -9,7 +9,7 @@ Diseño y decisiones:
 - [ADR 0001](docs/adr/0001-daemon-grpc-sobre-libgnucash.md): daemon gRPC fuera de proceso
 - [ADR 0002](docs/adr/0002-servidor-en-rust.md): implementación en Rust; las invariantes del motor como tipos
 - [ADR 0003](docs/adr/0003-build-reproducible-con-nix.md): build reproducible con Nix dentro de Docker
-- [ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md) (propuesto): servidor MCP como cliente del API gRPC
+- [ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md): servidor MCP como cliente del API gRPC
 - [ADR 0005](docs/adr/0005-condiciones-de-la-gui.md): condiciones de la GUI de GnuCash que aplica el API
 - [ADR 0006](docs/adr/0006-copia-antes-de-modificar.md): copia del libro antes de modificarlo
 
@@ -29,6 +29,7 @@ make shell    # shell de desarrollo de Nix
 make gncctl   # CLI Go para esta máquina en target/gncctl
 make gen      # regenera los stubs Go desde proto/
 make tui      # TUI estilo GnuCash contra el servidor de make run
+make mcp      # construye la imagen del servidor MCP y la carga en Docker
 ```
 
 `make run DATA=/otra/carpeta PORT=50052` cambia la carpeta del libro y el puerto.
@@ -42,8 +43,9 @@ crates/gnucash-sys/     FFI cruda (bindgen) sobre libgnucash
 crates/gnucash/         wrapper seguro: todo el unsafe escrito a mano vive aquí
 crates/gnucash-server/  servidor gRPC (tonic), #![forbid(unsafe_code)]
 crates/gnucash-tui/     TUI (ratatui), cliente gRPC, #![forbid(unsafe_code)]
+crates/gnucash-mcp/     servidor MCP (rmcp), cliente gRPC, #![forbid(unsafe_code)]
 flake.nix, flake.lock   build reproducible: versiones exactas de todo (ver abajo)
-nix/                    derivaciones: libgnucash 5.14, servidor, imagen OCI, shells
+nix/                    derivaciones: libgnucash 5.14, servidor, MCP, imágenes OCI, shells
 clients/go/             cliente Go y CLI gncctl
 scripts/                ejecutar Nix dentro de Docker (no hace falta Nix en el host)
 examples/python/        cliente de ejemplo / prueba de humo
@@ -80,6 +82,7 @@ scripts/nix-docker.sh build .#libgnucash .#gnucash-engine-server .#docker-image 
 ## Desarrollo
 
 ```bash
+scripts/dev.sh cargo build -p gnucash-server   # daemon que usan los tests de gnucash-mcp
 scripts/dev.sh cargo nextest run --workspace   # tests de integración (un proceso por test)
 scripts/dev.sh cargo test --doc -p gnucash     # lo que el compilador debe rechazar
 scripts/dev.sh cargo clippy --workspace --all-targets
@@ -96,7 +99,7 @@ El libro se monta en `/data`. **Haz una copia de tu libro real antes de
 probar.**
 
 ```bash
-docker run --rm -p 50051:50051 -v "$PWD/data:/data" gnucash-engine-server:0.1.0-gnucash-5.14 \
+docker run --rm -p 127.0.0.1:50051:50051 -v "$PWD/data:/data" gnucash-engine-server:0.1.0-gnucash-5.14 \
   --listen 0.0.0.0:50051 --book sqlite3:///data/book.gnucash --session-mode per-request
 ```
 
@@ -109,6 +112,9 @@ docker run --rm -p 50051:50051 -v "$PWD/data:/data" gnucash-engine-server:0.1.0-
 | `--create-if-missing` | Crea un libro nuevo si no existe |
 | `--account-separator :` | Separador de nombres de cuenta (preferencia de la GUI; por defecto `:`) |
 | `--debug` | Logs detallados: petición y respuesta completas, ciclo de vida de la sesión (`make run` lo activa) |
+
+El daemon no tiene autenticación ni TLS: quien llega al puerto puede escribir en
+el libro. Por eso el ejemplo y `make run` lo publican solo en `127.0.0.1`.
 
 El servidor tiene *reflection* activada, así que `grpcurl -plaintext
 localhost:50051 list` muestra los servicios.
@@ -258,6 +264,60 @@ libgnucash. `F1` muestra los atajos.
 make run                 # en otra terminal
 make tui                 # PORT=50052 si el servidor usa otro puerto
 ```
+
+## Servidor MCP
+
+`gnucash-mcp` permite que un asistente (Claude, un IDE u otro cliente MCP) use el
+libro. Es un cliente gRPC del daemon: ofrece una tool por cada RPC, por stdio
+([ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md)).
+
+> **Privacidad:** lo que consulte el asistente (cuentas, importes, descripciones,
+> memos) se envía al proveedor del modelo.
+
+Primero arranca el daemon con `make run`. Después, instala el servidor MCP de
+una de estas dos formas:
+
+```bash
+make mcp                                       # imagen gnucash-mcp:0.1.0
+cargo install --locked --path crates/gnucash-mcp   # o en el host; necesita Rust y protoc
+```
+
+Configuración del cliente MCP con la imagen, en macOS:
+
+```json
+{
+  "mcpServers": {
+    "gnucash": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "gnucash-mcp:0.1.0"]
+    }
+  }
+}
+```
+
+En Linux, el contenedor no llega a un puerto publicado en `127.0.0.1`: usa
+`["run", "-i", "--rm", "--network", "host", "gnucash-mcp:0.1.0", "--addr", "http://127.0.0.1:50051"]`.
+Con el binario del host, `"command": "gnucash-mcp"` basta; en Claude Code:
+
+```bash
+claude mcp add gnucash -- gnucash-mcp
+```
+
+| Flag | Descripción |
+|---|---|
+| `--addr URL` | Dirección del daemon (o `GNUCASH_ADDR`). Por defecto `http://127.0.0.1:50051`; en la imagen, `http://host.docker.internal:50051` |
+| `--allow-writes` | Ofrece también las 17 tools que modifican el libro. Sin él solo están las 18 de lectura |
+| `--debug` | Registra en stderr peticiones y respuestas completas, con importes y memos |
+
+- **`--allow-writes` solo limita a este proceso.** Para que nadie escriba, usa
+  `--read-only` en el daemon.
+- **Un memo puede contener instrucciones para el modelo.** Con `--allow-writes`,
+  deja que el cliente MCP pida confirmación, al menos en las tools marcadas como
+  destructivas.
+- **Importes como string** (`"12.34"`); los números JSON se rechazan.
+- **`create_transaction` exige `idempotency_key`:** repetirla con la misma clave
+  no duplica. `gnucash-mcp` nunca reintenta una escritura; si se pierde la
+  respuesta, el error dice que el resultado es desconocido.
 
 ## Generar clientes en otros lenguajes
 
