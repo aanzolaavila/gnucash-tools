@@ -121,7 +121,9 @@ como stream gRPC, con un filtro opcional por tipo de entidad. No hay replay:
 un cliente ve solo los eventos posteriores a la apertura del stream. Un
 cliente que se atrasa más de 1024 eventos recibe `DATA_LOSS` y debe releer.
 Los eventos los genera este proceso: los cambios que otra aplicación haga al
-archivo no aparecen.
+archivo no aparecen. Abrir y cerrar el libro no publica eventos: el motor
+emite varios por objeto al cargarlo y destruirlo, y en `per-request` eso pasa
+en cada RPC, así que el handler los descarta.
 
 ### Reportes: fuera de alcance
 

@@ -1,6 +1,7 @@
 //! Eventos del motor (`qofevent.h`): un handler registrado en el hilo del
 //! motor copia cada evento a un canal `broadcast` que cualquier hilo puede
 //! escuchar con [`Engine::subscribe`](crate::Engine::subscribe).
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::fmt;
 
@@ -61,6 +62,34 @@ pub struct EngineEvent {
     pub kind: EventKind,
 }
 
+thread_local! {
+    /// `true` mientras el hilo del motor abre o cierra el libro.
+    static MUTED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Mientras vive, los eventos de este hilo no se publican. Cargar o destruir un
+/// libro emite uno o más eventos por objeto (en `per-request`, en cada
+/// operación) que no son cambios. No se usa `qof_event_suspend` porque
+/// también dejaría sin eventos a los handlers internos del motor.
+#[must_use]
+pub(crate) struct Mute {
+    previous: bool,
+}
+
+impl Mute {
+    pub(crate) fn new() -> Self {
+        Self {
+            previous: MUTED.replace(true),
+        }
+    }
+}
+
+impl Drop for Mute {
+    fn drop(&mut self) {
+        MUTED.set(self.previous);
+    }
+}
+
 /// Handler registrado: vive en el hilo del motor de `register` a `unregister`.
 pub(crate) struct Registration {
     id: i32,
@@ -76,7 +105,7 @@ unsafe extern "C" fn handler(
     let Some(kind) = EventKind::from_raw(id) else {
         return;
     };
-    if inst.is_null() {
+    if inst.is_null() || MUTED.get() {
         return;
     }
     // SAFETY: el motor llama al handler en su hilo con una instancia viva;
