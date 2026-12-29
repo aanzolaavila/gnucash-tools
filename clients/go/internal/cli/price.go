@@ -51,6 +51,7 @@ func priceAdd(o *opts) *cobra.Command {
 	f.StringVarP(&value, "value", "v", "", "precio exacto, p. ej. 190.25")
 	f.StringVarP(&date, "date", "d", "", "fecha YYYY-MM-DD (por defecto hoy)")
 	f.StringVar(&req.Type, "type", "", "last (por defecto), bid, ask, nav, transaction")
+	f.BoolVar(&req.ReplaceExisting, "replace", false, "reemplaza el precio que ya haya ese día")
 	_ = cmd.MarkFlagRequired("currency")
 	_ = cmd.MarkFlagRequired("value")
 	return cmd

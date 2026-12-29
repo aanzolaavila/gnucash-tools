@@ -45,6 +45,8 @@ fn main() {
         .allowlist_function("g_(free|list_free|date_.*)|time64_to_gdate")
         .allowlist_function("g_value_(init|unset|set_string|get_string)")
         .allowlist_type("GValue")
+        // Monedas ajenas de una factura (gncInvoiceGetForeignCurrencies).
+        .allowlist_function("g_hash_table_(size|unref)")
         // Transacciones programadas y presupuestos (SchedXaction.h, gnc-budget.h).
         .allowlist_function("recurrence.*|g_malloc0|g_list_append|g_value_(set|get)_boxed")
         .allowlist_type("Recurrence|PeriodType|WeekendAdjust|SchedXactions?|SXTmpStateData")

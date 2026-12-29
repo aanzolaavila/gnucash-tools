@@ -220,6 +220,7 @@ fn adds_prices() {
                     date: Date::new(2026, 12, 19)?,
                     value: n(10850, 10000),
                     price_type: PriceType::Last,
+                    replace_existing: false,
                 })
             })
         })

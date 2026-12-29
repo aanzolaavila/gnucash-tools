@@ -359,28 +359,28 @@ fn reconcile_state_is_persisted() {
     f.engine
         .run(move |ctx| {
             ctx.write(|b| {
-                let s = b.set_reconcile_state(split, "c".parse()?, None)?;
+                let s = b.set_reconcile_state(split, "c".parse()?, None, false)?;
                 assert_eq!(s.reconcile_state(), ReconcileState::Cleared);
                 assert_eq!(acc(b, "Activos:Banco").cleared_balance(false).num(), -700);
 
                 let d = Date::new(2026, 12, 18)?;
-                let s = b.set_reconcile_state(split, ReconcileState::Reconciled, Some(d))?;
+                let s = b.set_reconcile_state(split, ReconcileState::Reconciled, Some(d), false)?;
                 assert_eq!(s.date_reconciled(), Some(d));
                 let banco = acc(b, "Activos:Banco");
                 assert_eq!(banco.reconciled_balance(false).num(), -700);
 
                 // Fecha solo con "y"; "v" no se pone a mano; estados inválidos.
                 let e = b
-                    .set_reconcile_state(split, ReconcileState::New, Some(d))
+                    .set_reconcile_state(split, ReconcileState::New, Some(d), false)
                     .unwrap_err();
                 assert!(matches!(e, Error::InvalidArgument(_)));
                 let e = b
-                    .set_reconcile_state(split, ReconcileState::Void, None)
+                    .set_reconcile_state(split, ReconcileState::Void, None, false)
                     .unwrap_err();
                 assert!(matches!(e, Error::InvalidArgument(_)));
                 assert!("x".parse::<ReconcileState>().is_err());
                 let e = b
-                    .set_reconcile_state(b.root_account().guid(), ReconcileState::New, None)
+                    .set_reconcile_state(b.root_account().guid(), ReconcileState::New, None, false)
                     .unwrap_err();
                 assert!(matches!(e, Error::NotFound(_)));
                 Ok(())
@@ -521,7 +521,7 @@ fn auto_read_only_threshold_blocks_reconcile_lots_and_delete() {
     f.engine
         .run(move |ctx| {
             ctx.write(|b| {
-                b.set_reconcile_state(split, ReconcileState::Cleared, None)
+                b.set_reconcile_state(split, ReconcileState::Cleared, None, false)
                     .map(|_| ())
             })
         })
@@ -534,7 +534,7 @@ fn auto_read_only_threshold_blocks_reconcile_lots_and_delete() {
             ctx.write(|b| {
                 assert!(b.auto_read_only_before().is_some());
                 Ok([
-                    b.set_reconcile_state(split, ReconcileState::New, None)
+                    b.set_reconcile_state(split, ReconcileState::New, None, false)
                         .err(),
                     b.add_split_to_lot(lot, split).err(),
                     b.delete_transaction(tx).err(),

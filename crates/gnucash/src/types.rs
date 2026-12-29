@@ -299,6 +299,28 @@ impl AccountType {
         }
     }
 
+    /// Regla de la GUI (ADR 0005, G1): ¿se pueden crear cuentas de este tipo?
+    /// Excluye la raíz y `CURRENCY`, que GnuCash declara obsoleto.
+    pub fn is_creatable(self) -> bool {
+        // SAFETY: función pura.
+        unsafe { sys::xaccAccountTypesValid() & (1 << self.to_sys()) != 0 }
+    }
+
+    /// Regla de la GUI (ADR 0005, G2): las cuentas de acciones y fondos llevan
+    /// un valor; las de trading, cualquier commodity; las demás, una moneda.
+    pub fn accepts_commodity(self, is_currency: bool) -> bool {
+        match self {
+            Self::Trading => true,
+            Self::Stock | Self::Mutual => !is_currency,
+            _ => is_currency,
+        }
+    }
+
+    /// Cuentas por cobrar o por pagar.
+    pub fn is_ar_ap(self) -> bool {
+        matches!(self, Self::Receivable | Self::Payable)
+    }
+
     /// Regla de la GUI: ¿puede `child` colgar de una cuenta de tipo `self`?
     pub fn accepts_child(self, child: AccountType) -> bool {
         // SAFETY: función pura sobre enteros.

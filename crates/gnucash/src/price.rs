@@ -54,6 +54,9 @@ pub struct NewPrice<'b> {
     pub date: Date,
     pub value: Numeric,
     pub price_type: PriceType,
+    /// Permite reemplazar el precio que ya haya ese día. La GUI lo pregunta
+    /// (ADR 0005, C2); sin esto, un precio existente es un error.
+    pub replace_existing: bool,
 }
 
 /// Precio ya registrado. Es un DTO con dueño: los `GNCPrice` se cuentan por
@@ -80,6 +83,32 @@ impl<'s> Book<'s, Writable> {
             return Err(Error::invalid("price value must be > 0"));
         }
         let ty = ffi::cstring("type", p.price_type.as_str())?;
+        if !p.replace_existing {
+            // SAFETY: libro vivo; la búsqueda devuelve nulo o una referencia
+            // nuestra, que se suelta tras copiar los datos.
+            let existing = unsafe {
+                let old = sys::gnc_pricedb_lookup_day_t64(
+                    sys::gnc_pricedb_get_db(self.raw()),
+                    p.commodity.raw(),
+                    p.currency.commodity().raw(),
+                    p.date.to_time64_neutral(),
+                );
+                (!old.is_null()).then(|| {
+                    let guid = Guid::of(old.cast());
+                    sys::gnc_price_unref(old);
+                    guid
+                })
+            };
+            if let Some(guid) = existing {
+                return Err(Error::AlreadyExists(format!(
+                    "a price for {} in {} on {} already exists ({guid}); \
+                     set replace_existing to replace it",
+                    p.commodity.mnemonic(),
+                    p.currency.iso_code(),
+                    p.date
+                )));
+            }
+        }
 
         // SAFETY: libro escribible y vivo; el precio se crea con una referencia
         // propia que se suelta al final con gnc_price_unref.

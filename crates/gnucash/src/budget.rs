@@ -13,12 +13,17 @@ use crate::ffi;
 use crate::schedule::Recurrence;
 use crate::types::{Date, Guid, Numeric};
 
+/// Máximo de periodos que admite el diálogo de presupuestos (ADR 0005, G8).
+const MAX_PERIODS: u32 = 60;
+/// Máximo multiplicador de la recurrencia en ese diálogo.
+const MAX_MULTIPLIER: u16 = 250;
+
 /// Presupuesto nuevo.
 #[derive(Debug, Clone)]
 pub struct NewBudget {
     pub name: String,
     pub description: String,
-    /// Número de periodos (>= 1).
+    /// Número de periodos (1 a 60).
     pub num_periods: u32,
     /// Duración y fase de cada periodo (p. ej. mensual desde el 1 de enero).
     pub recurrence: Recurrence,
@@ -162,8 +167,18 @@ impl Book<'_, Writable> {
         if new.num_periods == 0 {
             return Err(Error::invalid("num_periods must be >= 1"));
         }
+        if new.num_periods > MAX_PERIODS {
+            return Err(Error::invalid(format!(
+                "num_periods must be <= {MAX_PERIODS}"
+            )));
+        }
         if new.recurrence.multiplier == 0 {
             return Err(Error::invalid("recurrence.multiplier must be >= 1"));
+        }
+        if new.recurrence.multiplier > MAX_MULTIPLIER {
+            return Err(Error::invalid(format!(
+                "recurrence.multiplier must be <= {MAX_MULTIPLIER}"
+            )));
         }
         let name = ffi::cstring("name", &new.name)?;
         let description = ffi::cstring("description", &new.description)?;

@@ -115,9 +115,21 @@ def main():
 
     p = prices.AddPrice(pb.AddPriceRequest(
         commodity=pb.CommodityRef(namespace="CURRENCY", mnemonic="EUR"), currency="USD",
-        date=pb.Date(year=2026, month=12, day=19), value=pb.Numeric(num=10850, denom=10000)))
+        date=pb.Date(year=2026, month=12, day=19), value=pb.Numeric(num=10850, denom=10000),
+        replace_existing=True))
     print(f"price: 1 {p.commodity.mnemonic} = {p.value.num}/{p.value.denom} {p.currency} "
           f"source={p.source} type={p.type}")
+
+    # Lo que la GUI pregunta, el API lo rechaza salvo confirmación (ADR 0005).
+    print("confirmations:")
+    expect_error("replace price", grpc.StatusCode.ALREADY_EXISTS, lambda: prices.AddPrice(
+        pb.AddPriceRequest(commodity=p.commodity, currency="USD", date=p.date, value=p.value)))
+    split = t.splits[0].guid
+    set_state = lambda state, **kw: txns.SetReconcileState(
+        pb.SetReconcileStateRequest(split_guid=split, reconcile_state=state, **kw))
+    set_state("y")
+    expect_error("unreconcile", grpc.StatusCode.FAILED_PRECONDITION, lambda: set_state("n"))
+    assert set_state("n", confirm_unreconcile=True).reconcile_state == "n"
 
     print("balances:")
     for a in accounts.ListAccounts(pb.ListAccountsRequest()).accounts:

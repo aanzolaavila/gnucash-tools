@@ -119,7 +119,34 @@ impl Recurrence {
         if self.multiplier == 0 && self.period != PeriodType::Once {
             return Err(Error::invalid("recurrence.multiplier must be >= 1"));
         }
+        // Máximos del editor de la GUI: al abrir la SX recortaría un valor mayor
+        // (ADR 0005, G8). Los años los muestra como meses.
+        let max = match self.period {
+            PeriodType::Once => return Ok(()),
+            PeriodType::Day => 731,
+            PeriodType::Year => 100 / 12,
+            _ => 100,
+        };
+        if self.multiplier > max {
+            return Err(Error::invalid(format!(
+                "recurrence.multiplier must be <= {max} for this period"
+            )));
+        }
         Ok(())
+    }
+
+    /// Primera ocurrencia en `from` o después, si hay alguna.
+    fn first_occurrence(self, from: Date) -> Option<Date> {
+        let r = self.to_sys();
+        let mut day_before = from.to_gdate();
+        let mut next = sys::GDate::default();
+        // SAFETY: `r`, `day_before` y `next` son locales e inicializados.
+        unsafe {
+            sys::g_date_subtract_days(&mut day_before, 1);
+            sys::g_date_clear(&mut next, 1);
+            sys::recurrenceNextInstance(&r, &day_before, &mut next);
+        }
+        Date::from_gdate(&next)
     }
 
     /// Construye el `Recurrence` de C con `recurrenceSet`, que normaliza las
@@ -256,6 +283,9 @@ pub struct TemplateSplitInfo<'b> {
     pub amount: Numeric,
     pub memo: String,
 }
+
+/// Máximo de ocurrencias del editor de la GUI (ADR 0005, G8).
+const MAX_OCCURRENCES: u32 = 1000;
 
 /// Transacción programada nueva.
 #[derive(Debug, Clone)]
@@ -490,6 +520,29 @@ impl Book<'_, Writable> {
         if new.occurrences == Some(0) {
             return Err(Error::invalid("occurrences must be >= 1"));
         }
+        if new.occurrences.is_some_and(|n| n > MAX_OCCURRENCES) {
+            return Err(Error::invalid(format!(
+                "occurrences must be <= {MAX_OCCURRENCES}"
+            )));
+        }
+        // La GUI pregunta en estos dos casos; aquí se rechazan (ADR 0005, C3 y C4).
+        if new
+            .recurrence
+            .first_occurrence(start)
+            .is_none_or(|first| new.end.is_some_and(|end| first > end))
+        {
+            return Err(Error::invalid("the scheduled transaction would never run"));
+        }
+        if self
+            .scheduled_transactions()
+            .iter()
+            .any(|s| s.name() == new.name)
+        {
+            return Err(Error::AlreadyExists(format!(
+                "a scheduled transaction named '{}' already exists",
+                new.name
+            )));
+        }
         let occurrences = new
             .occurrences
             .map(|n| i32::try_from(n).map_err(|_| Error::invalid("occurrences is too large")))
@@ -515,6 +568,18 @@ impl Book<'_, Writable> {
         if num != 0 {
             return Err(Error::invalid(
                 "splits: debits and credits must balance (sum of amounts must be 0)",
+            ));
+        }
+        // La GUI no crea sola una transacción que necesita un tipo de cambio
+        // (ADR 0005, G7).
+        let currency = new.currency.commodity();
+        if new.auto_create
+            && accounts
+                .iter()
+                .any(|a| a.account().commodity() != Some(currency))
+        {
+            return Err(Error::invalid(
+                "auto_create is not allowed when an account's commodity differs from the currency",
             ));
         }
         let name = ffi::cstring("name", &new.name)?;

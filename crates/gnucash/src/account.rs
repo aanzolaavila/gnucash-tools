@@ -53,6 +53,23 @@ impl<'b> Account<'b> {
         // SAFETY: cuenta viva; su commodity pertenece al mismo libro.
         unsafe { Commodity::from_raw(sys::xaccAccountGetCommodity(self.raw())) }
     }
+    /// Fracción mínima de la cuenta (SCU). Es la del commodity, salvo que en
+    /// la GUI se le haya fijado otra ("Smallest fraction").
+    pub fn fraction(self) -> i64 {
+        // SAFETY: cuenta viva.
+        unsafe { sys::xaccAccountGetCommoditySCU(self.raw()) }.into()
+    }
+    /// `value` llevado a la fracción de la cuenta. Si no cabe exacto, error: el
+    /// motor lo redondearía en silencio (ADR 0005, G4).
+    pub(crate) fn exact_amount(self, value: Numeric) -> Result<Numeric> {
+        let fraction = self.fraction();
+        value.exact_in(fraction).ok_or_else(|| {
+            Error::invalid(format!(
+                "{value} cannot be represented exactly in account '{}' (smallest fraction 1/{fraction})",
+                self.full_name()
+            ))
+        })
+    }
     /// Padre, excepto si es la raíz oculta.
     pub fn parent(self) -> Option<Account<'b>> {
         // SAFETY: cuenta viva; el padre pertenece al mismo libro.
@@ -200,7 +217,8 @@ pub struct NewAccount<'b> {
 
 impl<'s> Book<'s, Writable> {
     /// Crea una cuenta aplicando las reglas de la GUI: nombre sin separador,
-    /// tipo compatible con el padre y sin hermanos con el mismo nombre.
+    /// tipo vigente y compatible con el padre, commodity acorde al tipo y sin
+    /// hermanos con el mismo nombre.
     pub fn create_account<'b>(&'b self, spec: NewAccount<'b>) -> Result<Account<'b>> {
         self.require_writable()?;
         if spec.name.is_empty() {
@@ -214,6 +232,30 @@ impl<'s> Book<'s, Writable> {
         }
         if spec.account_type == AccountType::Root {
             return Err(Error::invalid("cannot create another ROOT account"));
+        }
+        if !spec.account_type.is_creatable() {
+            return Err(Error::invalid(format!(
+                "account type {} is deprecated and cannot be used for new accounts",
+                spec.account_type.as_str()
+            )));
+        }
+        let is_currency = spec.commodity.is_currency();
+        if !spec.account_type.accepts_commodity(is_currency) {
+            return Err(Error::invalid(format!(
+                "an account of type {} needs a {} commodity, but {} is {}",
+                spec.account_type.as_str(),
+                if is_currency {
+                    "non-currency"
+                } else {
+                    "currency"
+                },
+                spec.commodity.mnemonic(),
+                if is_currency {
+                    "a currency"
+                } else {
+                    "not a currency"
+                },
+            )));
         }
         let parent = spec.parent.unwrap_or_else(|| self.root_account());
         if let (false, Some(pt)) = (parent.is_root(), parent.account_type()) {

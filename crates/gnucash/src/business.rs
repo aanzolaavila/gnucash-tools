@@ -352,6 +352,18 @@ impl<'b> Invoice<'b> {
             .filter_map(|p| unsafe { Entry::from_raw(p.cast(), self.is_customer_doc()) })
             .collect()
     }
+    /// ¿Alguna línea o impuesto va a una cuenta en otra moneda? La GUI pide
+    /// entonces un tipo de cambio; sin él, `gncInvoicePostToAccount` falla
+    /// dejando la publicación a medias (ADR 0005, G6).
+    fn has_foreign_currencies(self) -> bool {
+        // SAFETY: factura viva; la tabla devuelta es nuestra y se suelta aquí.
+        unsafe {
+            let t = sys::gncInvoiceGetForeignCurrencies(self.raw());
+            let n = sys::g_hash_table_size(t);
+            sys::g_hash_table_unref(t);
+            n != 0
+        }
+    }
     fn is_customer_doc(self) -> bool {
         self.owner().is_some_and(Owner::is_customer)
     }
@@ -455,7 +467,8 @@ pub struct NewEntry<'b> {
     pub action: String,
     pub quantity: Numeric,
     pub price: Numeric,
-    /// Ingreso (cliente) o gasto (proveedor).
+    /// Normalmente ingreso (cliente) o gasto (proveedor); también activos,
+    /// pasivos y tarjetas de crédito, en la moneda de la factura.
     pub account: PostableAccount<'b>,
 }
 
@@ -728,18 +741,7 @@ impl<'s> Book<'s, Writable> {
         }
         let customer = invoice.is_customer_doc();
         let acc = e.account.account();
-        let expected = if customer {
-            AccountType::Income
-        } else {
-            AccountType::Expense
-        };
-        if acc.account_type() != Some(expected) {
-            return Err(Error::invalid(format!(
-                "account '{}' must be of type {}",
-                acc.full_name(),
-                expected.as_str()
-            )));
-        }
+        check_entry_account(invoice, acc)?;
         let desc = ffi::cstring("description", &e.description)?;
         let action = ffi::cstring("action", &e.action)?;
         // SAFETY: libro escribible; línea nueva editada y unida a la factura en
@@ -782,7 +784,7 @@ impl<'s> Book<'s, Writable> {
         p: PostInvoice<'b>,
     ) -> Result<Transaction<'b>> {
         self.require_writable()?;
-        self.require_not_auto_read_only(p.post_date)?;
+        self.require_postable_date(p.post_date)?;
         if invoice.is_posted() {
             return Err(Error::precondition(format!(
                 "invoice {} is already posted",
@@ -792,6 +794,12 @@ impl<'s> Book<'s, Writable> {
         if invoice.entries().is_empty() {
             return Err(Error::precondition(
                 "cannot post an invoice without entries",
+            ));
+        }
+        if invoice.has_foreign_currencies() {
+            return Err(Error::precondition(
+                "the invoice has entries in accounts with another currency and needs an \
+                 exchange rate: post it from GnuCash",
             ));
         }
         if p.due_date < p.post_date {
@@ -826,7 +834,7 @@ impl<'s> Book<'s, Writable> {
     /// banco ↔ A/R o A/P y la asigna a las facturas abiertas más antiguas.
     pub fn apply_payment<'b>(&'b self, p: NewPayment<'b>) -> Result<Payment<'b>> {
         self.require_writable()?;
-        self.require_not_auto_read_only(p.date)?;
+        self.require_postable_date(p.date)?;
         check_positive("amount", p.amount)?;
         let posted = p.posted_account.account();
         let xfer = p.transfer_account.account();
@@ -853,6 +861,9 @@ impl<'s> Book<'s, Writable> {
             return Err(Error::invalid(
                 "transfer account must be in the same currency as the posted account",
             ));
+        }
+        for a in [posted, xfer] {
+            a.exact_amount(amount).map_err(|e| e.context("amount"))?;
         }
         let memo = ffi::cstring("memo", &p.memo)?;
         let num = ffi::cstring("num", &p.num)?;
@@ -882,6 +893,44 @@ impl<'s> Book<'s, Writable> {
             owner_balance: p.owner.balance(),
         })
     }
+}
+
+/// Cuentas que la GUI ofrece para una línea (ADR 0005, G5 y G6): ni A/R, A/P,
+/// banco, efectivo, patrimonio o trading; ni gastos en una factura de cliente,
+/// ni ingresos en una de proveedor. Y en la moneda de la factura.
+fn check_entry_account(invoice: Invoice<'_>, acc: Account<'_>) -> Result<()> {
+    use AccountType::*;
+    let wrong_side = if invoice.is_customer_doc() {
+        Expense
+    } else {
+        Income
+    };
+    let ty = acc
+        .account_type()
+        .ok_or_else(|| Error::precondition("account has an unknown type"))?;
+    if ty == wrong_side
+        || matches!(
+            ty,
+            Receivable | Payable | Bank | Cash | Equity | Trading | Root
+        )
+    {
+        return Err(Error::invalid(format!(
+            "account '{}' of type {} cannot be used in this invoice's entries",
+            acc.full_name(),
+            ty.as_str()
+        )));
+    }
+    let currency = invoice
+        .currency()
+        .ok_or_else(|| Error::precondition("invoice has no currency"))?;
+    if acc.commodity() != Some(currency.commodity()) {
+        return Err(Error::invalid(format!(
+            "account '{}' must be in {}, the invoice currency",
+            acc.full_name(),
+            currency.iso_code()
+        )));
+    }
+    Ok(())
 }
 
 fn check_posting_account(

@@ -11,7 +11,7 @@ use crate::book::{Book, Mode, Writable};
 use crate::error::{Error, Result};
 use crate::ffi::{self, ListIter, OwnedList};
 use crate::transaction::{ReconcileState, Split};
-use crate::types::{Date, Guid, Numeric};
+use crate::types::{AccountType, Date, Guid, Numeric};
 
 /// Lote de una cuenta. Handle `Copy`, `!Send`, atado al préstamo del libro.
 #[derive(Clone, Copy)]
@@ -118,11 +118,15 @@ impl Book<'_, Writable> {
     /// Cambia el estado de conciliación de un split, como el registro de
     /// GnuCash. `date` solo aplica a "y" (conciliado); si falta, se usa el
     /// momento actual. "v" no se acepta: anular es otra operación.
+    ///
+    /// Quitarle el estado "y" a un split pide `confirm_unreconcile`: la GUI lo
+    /// pregunta porque dificulta conciliaciones futuras (ADR 0005, C1).
     pub fn set_reconcile_state(
         &self,
         split: Guid,
         state: ReconcileState,
         date: Option<Date>,
+        confirm_unreconcile: bool,
     ) -> Result<Split<'_>> {
         self.require_writable()?;
         let s = self.split(split)?;
@@ -151,6 +155,14 @@ impl Book<'_, Writable> {
         }
         let t = s.transaction();
         t.require_editable()?;
+        if s.reconcile_state() == ReconcileState::Reconciled
+            && state != ReconcileState::Reconciled
+            && !confirm_unreconcile
+        {
+            return Err(Error::precondition(
+                "split is reconciled; set confirm_unreconcile to unreconcile it",
+            ));
+        }
         let when = match (state, date) {
             (ReconcileState::Reconciled, Some(d)) => Some(d.to_time64_neutral()),
             (ReconcileState::Reconciled, None) => {
@@ -211,6 +223,17 @@ impl Book<'_, Writable> {
         t.require_editable()?;
         if s.lot() == Some(l) {
             return Ok(l);
+        }
+        // El visor de lotes no ofrece los splits sin cantidad (los que registran
+        // ganancias), salvo en A/R y A/P (ADR 0005, G9).
+        let business = s
+            .account()
+            .and_then(Account::account_type)
+            .is_some_and(AccountType::is_ar_ap);
+        if s.amount().is_zero() && !business {
+            return Err(Error::precondition(
+                "a split with zero amount cannot be added to a lot",
+            ));
         }
         // SAFETY: lote, split y transacción vivos. La edición de la
         // transacción hace que el backend guarde el lot_guid del split.

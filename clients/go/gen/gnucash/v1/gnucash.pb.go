@@ -2054,8 +2054,11 @@ type SetReconcileStateRequest struct {
 	ReconcileState string `protobuf:"bytes,2,opt,name=reconcile_state,json=reconcileState,proto3" json:"reconcile_state,omitempty"`
 	// Solo con "y": fecha de conciliación. Vacía = ahora.
 	DateReconciled *Date `protobuf:"bytes,3,opt,name=date_reconciled,json=dateReconciled,proto3" json:"date_reconciled,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Obligatorio para quitarle el estado "y" a un split; si no,
+	// FAILED_PRECONDITION. Equivale a la confirmación que pide GnuCash.
+	ConfirmUnreconcile bool `protobuf:"varint,4,opt,name=confirm_unreconcile,json=confirmUnreconcile,proto3" json:"confirm_unreconcile,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SetReconcileStateRequest) Reset() {
@@ -2107,6 +2110,13 @@ func (x *SetReconcileStateRequest) GetDateReconciled() *Date {
 		return x.DateReconciled
 	}
 	return nil
+}
+
+func (x *SetReconcileStateRequest) GetConfirmUnreconcile() bool {
+	if x != nil {
+		return x.ConfirmUnreconcile
+	}
+	return false
 }
 
 type Price struct {
@@ -2202,14 +2212,17 @@ func (x *Price) GetType() string {
 }
 
 type AddPriceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Commodity     *CommodityRef          `protobuf:"bytes,1,opt,name=commodity,proto3" json:"commodity,omitempty"`
-	Currency      string                 `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`
-	Date          *Date                  `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
-	Value         *Numeric               `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
-	Type          string                 `protobuf:"bytes,5,opt,name=type,proto3" json:"type,omitempty"` // "last" (default), "bid", "ask", "nav", "transaction"
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Commodity *CommodityRef          `protobuf:"bytes,1,opt,name=commodity,proto3" json:"commodity,omitempty"`
+	Currency  string                 `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`
+	Date      *Date                  `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	Value     *Numeric               `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
+	Type      string                 `protobuf:"bytes,5,opt,name=type,proto3" json:"type,omitempty"` // "last" (default), "bid", "ask", "nav", "transaction"
+	// Reemplaza el precio que ya haya ese día para el mismo par. Si es false y
+	// existe uno, ALREADY_EXISTS. Equivale a la confirmación que pide GnuCash.
+	ReplaceExisting bool `protobuf:"varint,6,opt,name=replace_existing,json=replaceExisting,proto3" json:"replace_existing,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *AddPriceRequest) Reset() {
@@ -2275,6 +2288,13 @@ func (x *AddPriceRequest) GetType() string {
 		return x.Type
 	}
 	return ""
+}
+
+func (x *AddPriceRequest) GetReplaceExisting() bool {
+	if x != nil {
+		return x.ReplaceExisting
+	}
+	return false
 }
 
 type Lot struct {
@@ -3060,10 +3080,10 @@ type CreateScheduledTransactionRequest struct {
 	Recurrence    *Recurrence            `protobuf:"bytes,2,opt,name=recurrence,proto3" json:"recurrence,omitempty"`
 	StartDate     *Date                  `protobuf:"bytes,3,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"` // opcional: por defecto recurrence.start
 	EndDate       *Date                  `protobuf:"bytes,4,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`       // opcional; excluye occurrences
-	Occurrences   int32                  `protobuf:"varint,5,opt,name=occurrences,proto3" json:"occurrences,omitempty"`             // 0 = sin límite
+	Occurrences   int32                  `protobuf:"varint,5,opt,name=occurrences,proto3" json:"occurrences,omitempty"`             // 0 = sin límite; máximo 1000
 	Disabled      bool                   `protobuf:"varint,6,opt,name=disabled,proto3" json:"disabled,omitempty"`
-	AutoCreate    bool                   `protobuf:"varint,7,opt,name=auto_create,json=autoCreate,proto3" json:"auto_create,omitempty"`
-	Currency      string                 `protobuf:"bytes,8,opt,name=currency,proto3" json:"currency,omitempty"` // ISO 4217
+	AutoCreate    bool                   `protobuf:"varint,7,opt,name=auto_create,json=autoCreate,proto3" json:"auto_create,omitempty"` // exige que todas las cuentas estén en `currency`
+	Currency      string                 `protobuf:"bytes,8,opt,name=currency,proto3" json:"currency,omitempty"`                        // ISO 4217
 	Description   string                 `protobuf:"bytes,9,opt,name=description,proto3" json:"description,omitempty"`
 	Splits        []*TemplateSplit       `protobuf:"bytes,10,rep,name=splits,proto3" json:"splits,omitempty"` // al menos 2
 	unknownFields protoimpl.UnknownFields
@@ -3426,7 +3446,7 @@ type CreateBudgetRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	NumPeriods    int32                  `protobuf:"varint,3,opt,name=num_periods,json=numPeriods,proto3" json:"num_periods,omitempty"` // >= 1
+	NumPeriods    int32                  `protobuf:"varint,3,opt,name=num_periods,json=numPeriods,proto3" json:"num_periods,omitempty"` // 1 a 60
 	Recurrence    *Recurrence            `protobuf:"bytes,4,opt,name=recurrence,proto3" json:"recurrence,omitempty"`                    // obligatorio: duración y fase de los periodos
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4401,14 +4421,16 @@ func (x *CreateInvoiceRequest) GetNotes() string {
 }
 
 type AddInvoiceEntryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InvoiceGuid   string                 `protobuf:"bytes,1,opt,name=invoice_guid,json=invoiceGuid,proto3" json:"invoice_guid,omitempty"`
-	Date          *Date                  `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"` // vacío = date_opened de la factura
-	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	Action        string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
-	Quantity      *Numeric               `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"` // > 0
-	Price         *Numeric               `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`       // >= 0
-	Account       *AccountRef            `protobuf:"bytes,7,opt,name=account,proto3" json:"account,omitempty"`   // ingreso (cliente) o gasto (proveedor)
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	InvoiceGuid string                 `protobuf:"bytes,1,opt,name=invoice_guid,json=invoiceGuid,proto3" json:"invoice_guid,omitempty"`
+	Date        *Date                  `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"` // vacío = date_opened de la factura
+	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Action      string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Quantity    *Numeric               `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"` // > 0
+	Price       *Numeric               `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`       // >= 0
+	// En la moneda de la factura. Normalmente ingreso (cliente) o gasto
+	// (proveedor); también activo, pasivo o tarjeta de crédito.
+	Account       *AccountRef `protobuf:"bytes,7,opt,name=account,proto3" json:"account,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4994,12 +5016,13 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\x04guid\x18\x01 \x01(\tR\x04guid\".\n" +
 	"\x18DeleteTransactionRequest\x12\x12\n" +
 	"\x04guid\x18\x01 \x01(\tR\x04guid\"\x1b\n" +
-	"\x19DeleteTransactionResponse\"\x9d\x01\n" +
+	"\x19DeleteTransactionResponse\"\xce\x01\n" +
 	"\x18SetReconcileStateRequest\x12\x1d\n" +
 	"\n" +
 	"split_guid\x18\x01 \x01(\tR\tsplitGuid\x12'\n" +
 	"\x0freconcile_state\x18\x02 \x01(\tR\x0ereconcileState\x129\n" +
-	"\x0fdate_reconciled\x18\x03 \x01(\v2\x10.gnucash.v1.DateR\x0edateReconciled\"\xec\x01\n" +
+	"\x0fdate_reconciled\x18\x03 \x01(\v2\x10.gnucash.v1.DateR\x0edateReconciled\x12/\n" +
+	"\x13confirm_unreconcile\x18\x04 \x01(\bR\x12confirmUnreconcile\"\xec\x01\n" +
 	"\x05Price\x12\x12\n" +
 	"\x04guid\x18\x01 \x01(\tR\x04guid\x126\n" +
 	"\tcommodity\x18\x02 \x01(\v2\x18.gnucash.v1.CommodityRefR\tcommodity\x12\x1a\n" +
@@ -5007,13 +5030,14 @@ const file_gnucash_v1_gnucash_proto_rawDesc = "" +
 	"\x04date\x18\x04 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12)\n" +
 	"\x05value\x18\x05 \x01(\v2\x13.gnucash.v1.NumericR\x05value\x12\x16\n" +
 	"\x06source\x18\x06 \x01(\tR\x06source\x12\x12\n" +
-	"\x04type\x18\a \x01(\tR\x04type\"\xca\x01\n" +
+	"\x04type\x18\a \x01(\tR\x04type\"\xf5\x01\n" +
 	"\x0fAddPriceRequest\x126\n" +
 	"\tcommodity\x18\x01 \x01(\v2\x18.gnucash.v1.CommodityRefR\tcommodity\x12\x1a\n" +
 	"\bcurrency\x18\x02 \x01(\tR\bcurrency\x12$\n" +
 	"\x04date\x18\x03 \x01(\v2\x10.gnucash.v1.DateR\x04date\x12)\n" +
 	"\x05value\x18\x04 \x01(\v2\x13.gnucash.v1.NumericR\x05value\x12\x12\n" +
-	"\x04type\x18\x05 \x01(\tR\x04type\"\xbf\x01\n" +
+	"\x04type\x18\x05 \x01(\tR\x04type\x12)\n" +
+	"\x10replace_existing\x18\x06 \x01(\bR\x0freplaceExisting\"\xbf\x01\n" +
 	"\x03Lot\x12\x12\n" +
 	"\x04guid\x18\x01 \x01(\tR\x04guid\x12!\n" +
 	"\faccount_guid\x18\x02 \x01(\tR\vaccountGuid\x12\x14\n" +

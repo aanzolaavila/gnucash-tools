@@ -257,6 +257,9 @@ message SetReconcileStateRequest {
   string reconcile_state = 2;
   // Solo con "y": fecha de conciliación. Vacía = ahora.
   Date date_reconciled = 3;
+  // Obligatorio para quitarle el estado "y" a un split; si no,
+  // FAILED_PRECONDITION. Equivale a la confirmación que pide GnuCash.
+  bool confirm_unreconcile = 4;
 }
 
 // ---------------------------------------------------------------- precios
@@ -281,6 +284,9 @@ message AddPriceRequest {
   Date date = 3;
   Numeric value = 4;
   string type = 5;  // "last" (default), "bid", "ask", "nav", "transaction"
+  // Reemplaza el precio que ya haya ese día para el mismo par. Si es false y
+  // existe uno, ALREADY_EXISTS. Equivale a la confirmación que pide GnuCash.
+  bool replace_existing = 6;
 }
 
 // ---------------------------------------------------------------- lotes
@@ -427,9 +433,9 @@ message CreateScheduledTransactionRequest {
   Recurrence recurrence = 2;
   Date start_date = 3;   // opcional: por defecto recurrence.start
   Date end_date = 4;     // opcional; excluye occurrences
-  int32 occurrences = 5; // 0 = sin límite
+  int32 occurrences = 5; // 0 = sin límite; máximo 1000
   bool disabled = 6;
-  bool auto_create = 7;
+  bool auto_create = 7;  // exige que todas las cuentas estén en `currency`
   string currency = 8;   // ISO 4217
   string description = 9;
   repeated TemplateSplit splits = 10;  // al menos 2
@@ -470,7 +476,7 @@ message ListBudgetsResponse {
 message CreateBudgetRequest {
   string name = 1;
   string description = 2;
-  int32 num_periods = 3;    // >= 1
+  int32 num_periods = 3;    // 1 a 60
   Recurrence recurrence = 4;  // obligatorio: duración y fase de los periodos
 }
 
@@ -606,7 +612,9 @@ message AddInvoiceEntryRequest {
   string action = 4;
   Numeric quantity = 5;  // > 0
   Numeric price = 6;     // >= 0
-  AccountRef account = 7;  // ingreso (cliente) o gasto (proveedor)
+  // En la moneda de la factura. Normalmente ingreso (cliente) o gasto
+  // (proveedor); también activo, pasivo o tarjeta de crédito.
+  AccountRef account = 7;
 }
 
 message PostInvoiceRequest {

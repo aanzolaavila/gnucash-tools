@@ -193,7 +193,7 @@ func invoiceAddEntry(o *opts) *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
-	f.StringVarP(&account, "account", "a", "", "cuenta de ingreso (cliente) o gasto (proveedor)")
+	f.StringVarP(&account, "account", "a", "", "cuenta en la moneda de la factura: ingreso (cliente), gasto (proveedor), activo, pasivo o tarjeta")
 	f.StringVar(&qty, "qty", "1", "cantidad")
 	f.StringVar(&price, "price", "", "precio unitario exacto")
 	f.StringVar(&req.Description, "description", "", "descripción")

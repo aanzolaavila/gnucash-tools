@@ -278,7 +278,8 @@ pub enum Balanced {}
 struct SplitSpec<'b> {
     account: PostableAccount<'b>,
     value: Money<'b>,
-    amount: Money<'b>,
+    /// En el commodity de la cuenta y con su fracción.
+    amount: Numeric,
     memo: String,
     action: String,
 }
@@ -362,7 +363,7 @@ impl<'b> TxBuilder<'b, Unbalanced> {
                     )));
                 }
             }
-            value
+            value.value()
         } else {
             let a = input.amount.ok_or_else(|| {
                 Error::invalid(format!(
@@ -371,8 +372,7 @@ impl<'b> TxBuilder<'b, Unbalanced> {
                     self.currency.iso_code()
                 ))
             })?;
-            let a = Money::new(a, acc_comm).map_err(|e| prefix(&at, "amount", e))?;
-            let (v, n) = (value.value(), a.value());
+            let (v, n) = (value.value(), a);
             if v.is_zero() != n.is_zero() || v.is_negative() != n.is_negative() {
                 return Err(Error::invalid(format!(
                     "{at}: amount and value must have the same sign"
@@ -380,6 +380,11 @@ impl<'b> TxBuilder<'b, Unbalanced> {
             }
             a
         };
+        let amount = input
+            .account
+            .account()
+            .exact_amount(amount)
+            .map_err(|e| prefix(&at, "amount", e))?;
         self.splits.push(SplitSpec {
             account: input.account,
             value,
@@ -557,7 +562,7 @@ impl<'s> Book<'s, Writable> {
     }
 
     fn prepare<'b>(&'b self, tx: TxBuilder<'b, Balanced>) -> Result<Prepared<'b>> {
-        self.require_not_auto_read_only(tx.post_date)?;
+        self.require_postable_date(tx.post_date)?;
         let key = match &tx.idempotency_key {
             Some(k) if k.len() > MAX_IDEMPOTENCY_KEY_LEN => {
                 return Err(Error::invalid(format!(
@@ -639,7 +644,7 @@ impl<'s> Book<'s, Writable> {
                 // La cuenta va antes del amount: el motor usa su fracción.
                 sys::xaccSplitSetAccount(sp, s.account.account().raw());
                 sys::xaccSplitSetValue(sp, s.value.value().to_sys());
-                sys::xaccSplitSetAmount(sp, s.amount.value().to_sys());
+                sys::xaccSplitSetAmount(sp, s.amount.to_sys());
                 sys::xaccSplitSetMemo(sp, memo.as_ptr());
                 if !s.action.is_empty() {
                     sys::xaccSplitSetAction(sp, action.as_ptr());

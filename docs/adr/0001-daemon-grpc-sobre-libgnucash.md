@@ -62,6 +62,9 @@ clientes (Python, Go, TS…) ──gRPC──▶ gnucash-engine-server
     obligatorio;
   - el libro no es de solo lectura y la fecha no cae antes del umbral
     *auto-readonly* (`xaccTransIsReadonlyByPostedDate`).
+
+  La lista completa de condiciones de la GUI está en el
+  [ADR 0005](0005-condiciones-de-la-gui.md).
 - **Modos de sesión** (`--session-mode`):
   - `persistent`: el daemon abre el libro al arrancar y mantiene el lock. Es el
     modo más rápido, pero la GUI no puede abrir el libro mientras tanto.

@@ -69,7 +69,8 @@ directa. El nombre de la tool es el del RPC en `snake_case`.
 | Business | `list_customers`, `get_customer`, `list_vendors`, `get_vendor`, `list_invoices`, `get_invoice` | `create_customer`, `create_vendor`, `create_invoice`, `add_invoice_entry`, `post_invoice`†, `apply_payment`† |
 
 † Se anuncia con `destructiveHint: true`: borra, reemplaza un valor anterior
-(`add_price` puede sustituir el precio del mismo día) o no se puede deshacer
+(`add_price` sustituye el precio del mismo día si se pide con
+`replace_existing`, ADR 0005) o no se puede deshacer
 con el API actual (no hay RPC para despublicar una factura ni para revertir un
 pago como tal).
 

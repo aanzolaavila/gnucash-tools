@@ -188,7 +188,16 @@ impl Book<'_, Writable> {
         Ok(())
     }
 
-    pub(crate) fn require_not_auto_read_only(&self, date: Date) -> Result<()> {
+    /// Fecha admisible para una transacción nueva: dentro del rango del
+    /// registro de la GUI (ADR 0005, G3) y no anterior al umbral de solo
+    /// lectura del libro.
+    pub(crate) fn require_postable_date(&self, date: Date) -> Result<()> {
+        // El máximo (9999) ya lo garantiza `Date`.
+        if date.year() < MIN_POST_YEAR {
+            return Err(Error::invalid(format!(
+                "post date {date} is out of the range {MIN_POST_YEAR}-01-01 - 9999-12-31"
+            )));
+        }
         match self.auto_read_only_before() {
             Some(limit) if date < limit => Err(Error::precondition(format!(
                 "post date {date} is before the book's auto-read-only threshold {limit}"
@@ -197,6 +206,9 @@ impl Book<'_, Writable> {
         }
     }
 }
+
+/// Primer año que acepta el registro de GnuCash (`gnc_gdate_in_valid_range`).
+const MIN_POST_YEAR: i32 = 1400;
 
 fn g_label(r: &AccountRef) -> String {
     match r {

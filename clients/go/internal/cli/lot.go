@@ -21,12 +21,14 @@ func splitCmd(o *opts) *cobra.Command {
 
 func splitReconcile(o *opts) *cobra.Command {
 	var date string
-	return withDate(&cobra.Command{
+	var unreconcile bool
+	cmd := withDate(&cobra.Command{
 		Use:   "reconcile SPLIT_GUID ESTADO",
 		Short: "Cambia el estado de conciliación de un split: n, c, y o f",
 		Long: `Cambia el estado de conciliación de un split. ESTADO es n (nuevo),
 c (cleared), y (conciliado) o f (congelado). --date solo aplica a "y"; sin
-ella se usa el momento actual.`,
+ella se usa el momento actual. Quitarle el estado "y" a un split exige
+--unreconcile.`,
 		Example: `  gncctl split reconcile 0123…cdef y --date 2026-12-18`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -34,7 +36,7 @@ ella se usa el momento actual.`,
 			if err != nil {
 				return err
 			}
-			req := &pb.SetReconcileStateRequest{SplitGuid: args[0], ReconcileState: args[1], DateReconciled: d}
+			req := &pb.SetReconcileStateRequest{SplitGuid: args[0], ReconcileState: args[1], DateReconciled: d, ConfirmUnreconcile: unreconcile}
 			return run(o, func(ctx context.Context, c *client) (*pb.Split, error) {
 				return c.tx.SetReconcileState(ctx, req)
 			}, func(w *tabwriter.Writer, s *pb.Split) {
@@ -45,6 +47,8 @@ ella se usa el momento actual.`,
 			})
 		},
 	}, &date)
+	cmd.Flags().BoolVar(&unreconcile, "unreconcile", false, "confirma quitarle el estado y (conciliado)")
+	return cmd
 }
 
 func withDate(cmd *cobra.Command, date *string) *cobra.Command {

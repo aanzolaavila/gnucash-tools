@@ -433,9 +433,12 @@ impl pb::transaction_service_server::TransactionService for Services {
                 let split = req.split_guid.parse().map_err(at("split_guid"))?;
                 let state = req.reconcile_state.parse().map_err(at("reconcile_state"))?;
                 let date = convert::opt_date(req.date_reconciled, "date_reconciled")?;
-                Ok(convert::pb_split(
-                    book.set_reconcile_state(split, state, date)?,
-                ))
+                Ok(convert::pb_split(book.set_reconcile_state(
+                    split,
+                    state,
+                    date,
+                    req.confirm_unreconcile,
+                )?))
             })
         })
         .await
@@ -463,6 +466,7 @@ impl pb::price_service_server::PriceService for Services {
                     date: convert::date(req.date, "date")?,
                     value: convert::numeric(req.value, "value")?,
                     price_type: req.r#type.parse::<gnucash::PriceType>()?,
+                    replace_existing: req.replace_existing,
                 })?;
                 Ok(convert::pb_price(price))
             })

@@ -10,6 +10,7 @@ Diseño y decisiones:
 - [ADR 0002](docs/adr/0002-servidor-en-rust.md): implementación en Rust; las invariantes del motor como tipos
 - [ADR 0003](docs/adr/0003-build-reproducible-con-nix.md): build reproducible con Nix dentro de Docker
 - [ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md) (propuesto): servidor MCP como cliente del API gRPC
+- [ADR 0005](docs/adr/0005-condiciones-de-la-gui.md): condiciones de la GUI de GnuCash que aplica el API
 
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
@@ -154,8 +155,8 @@ python examples/python/smoke_test.py --target localhost:50051
 
 Crea cuentas, transacciones y precios, y verifica que se rechacen las
 operaciones inválidas: transacción descuadrada, cuenta placeholder, precisión
-menor a la del commodity, cuenta duplicada, tipo de padre incompatible y fecha
-inválida.
+menor a la del commodity, cuenta duplicada, tipo de padre incompatible, fecha
+inválida, y reemplazar un precio o desconciliar un split sin confirmarlo.
 
 ## CLI: gncctl
 
@@ -212,6 +213,11 @@ target/gncctl payment apply CLIENTE_GUID --posted Activos:CxC --transfer Activos
 - `-o json` imprime la respuesta protobuf como JSON estable.
 - Los errores salen como `error: <código gRPC>: <mensaje del motor>`, con
   código de salida 1.
+
+**Confirmaciones.** Donde la GUI de GnuCash pregunta, el API rechaza la
+operación salvo que se confirme: `price add --replace` reemplaza el precio de
+ese día y `split reconcile --unreconcile` le quita el estado `y` a un split
+([ADR 0005](docs/adr/0005-condiciones-de-la-gui.md)).
 
 **Reintentos y lotes.** `tx create --idempotency-key CLAVE` se puede repetir sin
 duplicar la transacción. En `tx batch`, pon `idempotencyKey` en cada
