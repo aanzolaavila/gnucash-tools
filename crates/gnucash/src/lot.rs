@@ -172,6 +172,7 @@ impl Book<'_, Writable> {
             _ => None,
         };
         let c = state.as_char() as u8 as std::ffi::c_char;
+        self.before_change()?;
         // SAFETY: split y transacción vivos; edición abierta y cerrada en un
         // solo bloque sin salidas intermedias.
         unsafe {
@@ -193,6 +194,7 @@ impl Book<'_, Writable> {
             return Err(Error::precondition("the root account cannot hold lots"));
         }
         let title = ffi::cstring("title", title)?;
+        self.before_change()?;
         // SAFETY: libro escribible y vivo; lote nuevo editado y confirmado en
         // un solo bloque. xaccAccountInsertLot abre y cierra la edición de la
         // cuenta.
@@ -235,6 +237,7 @@ impl Book<'_, Writable> {
                 "a split with zero amount cannot be added to a lot",
             ));
         }
+        self.before_change()?;
         // SAFETY: lote, split y transacción vivos. La edición de la
         // transacción hace que el backend guarde el lot_guid del split.
         unsafe {

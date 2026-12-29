@@ -591,6 +591,7 @@ impl Book<'_, Writable> {
             .collect::<Result<Vec<_>>>()?;
         let empty = c"";
 
+        self.before_change()?;
         // SAFETY: libro escribible y vivo en este hilo; todos los punteros que
         // se pasan son locales o del libro. La lista de recurrencias pasa a
         // ser de la SX (gnc_sx_set_schedule toma posesión).

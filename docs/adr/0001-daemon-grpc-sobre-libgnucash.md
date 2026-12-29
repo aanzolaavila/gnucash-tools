@@ -120,7 +120,9 @@ clientes (Python, Go, TS…) ──gRPC──▶ gnucash-engine-server
 El plan inicial era copiar el archivo SQLite antes de cada lote y restaurarlo
 si algo fallaba. Se descartó: cada lote pagaría una copia del libro, habría que
 distinguir un lote interrumpido de cambios posteriores válidos antes de
-restaurar, y no sirve para Postgres ni MySQL. En su lugar:
+restaurar, y no sirve para Postgres ni MySQL. (La copia del
+[ADR 0006](0006-copia-antes-de-modificar.md) es por apertura del libro y no se
+restaura sola.) En su lugar:
 
 - **Datos inválidos:** se valida todo el lote antes de escribir; no se crea nada.
 - **Fallo del backend a mitad:** se borran, en orden inverso, las transacciones

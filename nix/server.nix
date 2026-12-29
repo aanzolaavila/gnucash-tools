@@ -34,9 +34,8 @@ rustPlatform.buildRustPackage {
   cargoBuildFlags = [ "-p" "gnucash-server" ];
 
   nativeBuildInputs = [ pkg-config protobuf rustPlatform.bindgenHook removeReferencesTo ];
-  buildInputs = [ glib libgnucash ];
-  # rusqlite (solo en tests, para inspeccionar el archivo) enlaza el sqlite del sistema.
-  checkInputs = [ sqlite ];
+  # rusqlite enlaza el mismo sqlite que el driver de libdbi.
+  buildInputs = [ glib libgnucash sqlite ];
 
   env = {
     GNUCASH_PREFIX = "${libgnucash}";

@@ -11,6 +11,7 @@ Diseño y decisiones:
 - [ADR 0003](docs/adr/0003-build-reproducible-con-nix.md): build reproducible con Nix dentro de Docker
 - [ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md) (propuesto): servidor MCP como cliente del API gRPC
 - [ADR 0005](docs/adr/0005-condiciones-de-la-gui.md): condiciones de la GUI de GnuCash que aplica el API
+- [ADR 0006](docs/adr/0006-copia-antes-de-modificar.md): copia del libro antes de modificarlo
 
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
@@ -111,6 +112,24 @@ docker run --rm -p 50051:50051 -v "$PWD/data:/data" gnucash-engine-server:0.1.0-
 
 El servidor tiene *reflection* activada, así que `grpcurl -plaintext
 localhost:50051 list` muestra los servicios.
+
+## Copias del libro
+
+Cada vez que el servidor abre el libro, copia el archivo a su misma carpeta
+justo antes de la primera modificación: `book.gnucash` →
+`book-20261229-010136.gnucash` (UTC, salvo que se defina `TZ` en el
+contenedor). Si nada lo modifica, no hay copia; si la copia falla, el cambio se
+rechaza. Con `per-request` hay una copia por cada escritura. Las copias no se
+borran solas, y con MySQL o Postgres no se hacen
+([ADR 0006](docs/adr/0006-copia-antes-de-modificar.md)).
+
+Para volver a una copia, detén el servidor, cierra GnuCash y reemplaza el libro.
+Se pierde lo posterior a la copia; el libro actual queda aparte:
+
+```bash
+mv data/book.gnucash data/book-descartado.gnucash
+cp data/book-20261229-010136.gnucash data/book.gnucash
+```
 
 ## Logs y OpenTelemetry
 

@@ -183,6 +183,7 @@ impl Book<'_, Writable> {
         let name = ffi::cstring("name", &new.name)?;
         let description = ffi::cstring("description", &new.description)?;
         let r = new.recurrence.to_sys();
+        self.before_change()?;
         // SAFETY: libro escribible y vivo; set_recurrence copia `r`.
         unsafe {
             let b = sys::gnc_budget_new(self.raw());
@@ -211,6 +212,7 @@ impl Book<'_, Writable> {
         if account.is_root() {
             return Err(Error::invalid("the root account cannot be budgeted"));
         }
+        self.before_change()?;
         // SAFETY: presupuesto y cuenta vivos del libro; periodo en rango.
         unsafe {
             match amount {

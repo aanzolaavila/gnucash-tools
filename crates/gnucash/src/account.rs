@@ -278,6 +278,7 @@ impl<'s> Book<'s, Writable> {
         let code = ffi::cstring("code", &spec.code)?;
         let description = ffi::cstring("description", &spec.description)?;
 
+        self.before_change()?;
         // SAFETY: libro escribible y vivo; cuenta nueva editada y confirmada
         // en un solo bloque sin puntos de salida intermedios.
         unsafe {

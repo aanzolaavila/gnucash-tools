@@ -614,6 +614,7 @@ impl<'s> Book<'s, Writable> {
                 replayed: true,
             });
         }
+        self.before_change()?;
         let tx = &p.tx;
         // SAFETY: libro escribible y vivo en este hilo.
         let edit = unsafe { NewTransactionEdit::begin(self.raw()) };
@@ -759,6 +760,7 @@ impl<'s> Book<'s, Writable> {
         if t.has_reconciled_splits() {
             return Err(Error::precondition("transaction has reconciled splits"));
         }
+        self.before_change()?;
         let raw = t.raw();
         // SAFETY: transacción viva; tras esto no queda ningún handle (préstamo &mut).
         unsafe {

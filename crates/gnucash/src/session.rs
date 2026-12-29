@@ -4,6 +4,7 @@ use std::ptr::NonNull;
 
 use gnucash_sys as sys;
 
+use crate::backup::SessionBackup;
 use crate::error::{BackendErrorKind, Error, Result};
 use crate::events;
 use crate::ffi;
@@ -28,6 +29,7 @@ pub(crate) struct BookSession {
     create_if_missing: bool,
     session: Option<NonNull<sys::QofSession>>,
     opened_read_only: bool,
+    backup: SessionBackup,
 }
 
 impl BookSession {
@@ -44,11 +46,16 @@ impl BookSession {
             create_if_missing: create,
             session: None,
             opened_read_only: false,
+            backup: SessionBackup::new(uri),
         })
     }
 
     pub(crate) fn mode(&self) -> SessionMode {
         self.mode
+    }
+
+    pub(crate) fn backup(&self) -> &SessionBackup {
+        &self.backup
     }
 
     /// Libro de la sesión abierta. Llamar solo después de `open`.
@@ -127,6 +134,7 @@ impl BookSession {
             return Err(e);
         }
         self.opened_read_only = ro;
+        self.backup.arm(true);
         events::publish_book(Some(self.book())); // ya cargado
         tracing::debug!(elapsed = ?start.elapsed(), "book loaded");
         Ok(())
@@ -151,6 +159,7 @@ impl BookSession {
             return Err(e);
         }
         self.opened_read_only = false;
+        self.backup.arm(false);
         events::publish_book(Some(book));
         tracing::info!(uri = %self.log_uri, "new book created");
         Ok(())

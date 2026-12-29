@@ -613,6 +613,7 @@ impl<'s> Book<'s, Writable> {
             ffi::cstring("email", &spec.email)?,
         );
         let id = ffi::cstring("id", &spec.id)?;
+        self.before_change()?;
         let id = if spec.id.is_empty() {
             ffi::cstring("id", &self.next_id(ID_CUSTOMER))?
         } else {
@@ -652,6 +653,8 @@ impl<'s> Book<'s, Writable> {
             ffi::cstring("notes", &spec.notes)?,
             ffi::cstring("email", &spec.email)?,
         );
+        ffi::cstring("id", &spec.id)?;
+        self.before_change()?;
         let id = if spec.id.is_empty() {
             self.next_id(ID_VENDOR)
         } else {
@@ -698,13 +701,15 @@ impl<'s> Book<'s, Writable> {
                 &spec.id,
             )?;
         }
+        ffi::cstring("id", &spec.id)?;
+        let notes = ffi::cstring("notes", &spec.notes)?;
+        self.before_change()?;
         let id = if spec.id.is_empty() {
             self.next_id(ID_INVOICE)
         } else {
             spec.id
         };
         let id = ffi::cstring("id", &id)?;
-        let notes = ffi::cstring("notes", &spec.notes)?;
         let mut owner = spec.owner.to_sys();
         // SAFETY: libro escribible; factura nueva confirmada en un solo bloque.
         // gncInvoiceSetOwner copia el owner.
@@ -744,6 +749,7 @@ impl<'s> Book<'s, Writable> {
         check_entry_account(invoice, acc)?;
         let desc = ffi::cstring("description", &e.description)?;
         let action = ffi::cstring("action", &e.action)?;
+        self.before_change()?;
         // SAFETY: libro escribible; línea nueva editada y unida a la factura en
         // un solo bloque. Sin tabla de impuestos: la línea no tributa.
         unsafe {
@@ -811,6 +817,7 @@ impl<'s> Book<'s, Writable> {
         let acc = p.account.account();
         check_posting_account(owner, acc, invoice.currency())?;
         let memo = ffi::cstring("memo", &p.memo)?;
+        self.before_change()?;
         // SAFETY: factura viva sin publicar; cuenta del libro; autopay
         // desactivado: los pagos se aplican explícitamente.
         let tx = unsafe {
@@ -870,6 +877,7 @@ impl<'s> Book<'s, Writable> {
         let owner = p.owner.to_sys();
         let mut tx: *mut sys::Transaction = std::ptr::null_mut();
         let exch = Numeric::new(1, 1)?;
+        self.before_change()?;
         // SAFETY: owner válido en la pila; cuentas del libro; lots = NULL
         // (todos los lotes abiertos del dueño); auto_pay aplica el pago.
         unsafe {

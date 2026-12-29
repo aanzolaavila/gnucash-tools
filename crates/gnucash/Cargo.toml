@@ -8,14 +8,15 @@ rust-version.workspace = true
 
 [dependencies]
 gnucash-sys = { path = "../gnucash-sys" }
+# Copia del libro SQLite antes de modificarlo. Sin `bundled`: usa la misma
+# libsqlite3 que el driver de libdbi, para no tener dos SQLite en el proceso.
+rusqlite = { version = "0.37", features = ["backup"] }
 thiserror = "2"
 tokio = { version = "1", default-features = false, features = ["sync"] }
 tracing = "0.1.45"
 
 [dev-dependencies]
 tempfile = "3"
-# Inspecciona el archivo SQLite sin pasar por el motor.
-rusqlite = { version = "0.37", features = ["bundled"] }
 
 [lints]
 workspace = true

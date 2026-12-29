@@ -110,6 +110,7 @@ impl<'s> Book<'s, Writable> {
             }
         }
 
+        self.before_change()?;
         // SAFETY: libro escribible y vivo; el precio se crea con una referencia
         // propia que se suelta al final con gnc_price_unref.
         unsafe {

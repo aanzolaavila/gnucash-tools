@@ -225,7 +225,8 @@ impl EngineCtx {
     ) -> Result<R> {
         self.session.open(false)?;
         // SAFETY: el libro pertenece a la sesión abierta y solo se usa en `f`.
-        let book = unsafe { Book::<ReadOnly>::from_raw(self.session.book()) };
+        let book =
+            unsafe { Book::<ReadOnly>::from_raw(self.session.book(), self.session.backup()) };
         let r = f(&book);
         self.finish();
         r
@@ -240,7 +241,8 @@ impl EngineCtx {
         self.session.open(true)?;
         let r = {
             // SAFETY: el libro pertenece a la sesión abierta y solo se usa en `f`.
-            let mut book = unsafe { Book::<Writable>::from_raw(self.session.book()) };
+            let mut book =
+                unsafe { Book::<Writable>::from_raw(self.session.book(), self.session.backup()) };
             f(&mut book)
         };
         let r = r.and_then(|r| self.session.flush().map(|()| r));

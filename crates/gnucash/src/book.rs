@@ -7,6 +7,7 @@ use std::ptr::NonNull;
 use gnucash_sys as sys;
 
 use crate::account::Account;
+use crate::backup::SessionBackup;
 use crate::commodity::{Commodity, Currency};
 use crate::error::{Error, Result};
 use crate::ffi;
@@ -42,6 +43,7 @@ pub enum AccountRef {
 /// Libro abierto dentro del hilo del motor. `!Send` y `!Sync`.
 pub struct Book<'s, M: Mode> {
     ptr: NonNull<sys::QofBook>,
+    backup: &'s SessionBackup,
     // &'s mut: vive solo dentro del closure de EngineCtx; *mut (): !Send/!Sync.
     _marker: PhantomData<(&'s mut (), M, *mut ())>,
 }
@@ -52,13 +54,14 @@ impl<M: Mode> fmt::Debug for Book<'_, M> {
     }
 }
 
-impl<M: Mode> Book<'_, M> {
+impl<'s, M: Mode> Book<'s, M> {
     /// # Safety
     /// `ptr` debe ser el libro de una sesión abierta en este hilo, que siga
     /// abierta mientras viva el `Book`.
-    pub(crate) unsafe fn from_raw(ptr: NonNull<sys::QofBook>) -> Self {
+    pub(crate) unsafe fn from_raw(ptr: NonNull<sys::QofBook>, backup: &'s SessionBackup) -> Self {
         Self {
             ptr,
+            backup,
             _marker: PhantomData,
         }
     }
@@ -186,6 +189,12 @@ impl Book<'_, Writable> {
             return Err(Error::precondition("book is read-only"));
         }
         Ok(())
+    }
+
+    /// Toda operación que modifica el libro la llama después de validar y justo
+    /// antes de tocar el motor: hace la copia de seguridad si aún falta.
+    pub(crate) fn before_change(&self) -> Result<()> {
+        self.backup.before_change()
     }
 
     /// Fecha admisible para una transacción nueva: dentro del rango del
