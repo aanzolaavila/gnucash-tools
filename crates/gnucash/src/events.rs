@@ -1,8 +1,10 @@
 //! Eventos del motor (`qofevent.h`): un handler registrado en el hilo del
 //! motor copia cada evento a un canal `broadcast` que cualquier hilo puede
 //! escuchar con [`Engine::subscribe`](crate::Engine::subscribe).
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::fmt;
+use std::ptr::NonNull;
 
 use gnucash_sys as sys;
 use tokio::sync::broadcast;
@@ -61,6 +63,23 @@ pub struct EngineEvent {
     pub kind: EventKind,
 }
 
+thread_local! {
+    /// Libro abierto por la sesión; nulo mientras se carga o se destruye.
+    static BOOK: Cell<*mut sys::QofBook> = const { Cell::new(std::ptr::null_mut()) };
+}
+
+/// Fija de qué libro se publican eventos en este hilo; `None` = de ninguno.
+///
+/// El motor también emite eventos que no son cambios del usuario: al cargar y
+/// destruir un libro (en `per-request`, en cada operación) y en los libros
+/// auxiliares que crea por dentro, p. ej. al publicar una factura. Son miles
+/// y harían perder eventos reales a los suscriptores. No se usa
+/// `qof_event_suspend` porque también dejaría sin eventos a los handlers
+/// internos del motor.
+pub(crate) fn publish_book(book: Option<NonNull<sys::QofBook>>) {
+    BOOK.set(book.map_or(std::ptr::null_mut(), NonNull::as_ptr));
+}
+
 /// Handler registrado: vive en el hilo del motor de `register` a `unregister`.
 pub(crate) struct Registration {
     id: i32,
@@ -76,13 +95,17 @@ unsafe extern "C" fn handler(
     let Some(kind) = EventKind::from_raw(id) else {
         return;
     };
-    if inst.is_null() {
+    let book = BOOK.get();
+    if inst.is_null() || book.is_null() {
         return;
     }
     // SAFETY: el motor llama al handler en su hilo con una instancia viva;
     // `e_type` es una cadena estática del registro de objetos y el GUID se
     // copia. `user_data` es el `Sender` de `register`, vivo hasta `unregister`.
     unsafe {
+        if sys::qof_instance_get_book(inst.cast()) != book {
+            return; // libro auxiliar del motor
+        }
         let entity_type = ffi::copy_str((*inst).e_type);
         if entity_type.is_empty() {
             return;

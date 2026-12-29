@@ -9,6 +9,7 @@ Diseño y decisiones:
 - [ADR 0001](docs/adr/0001-daemon-grpc-sobre-libgnucash.md): daemon gRPC fuera de proceso
 - [ADR 0002](docs/adr/0002-servidor-en-rust.md): implementación en Rust; las invariantes del motor como tipos
 - [ADR 0003](docs/adr/0003-build-reproducible-con-nix.md): build reproducible con Nix dentro de Docker
+- [ADR 0004](docs/adr/0004-servidor-mcp-sobre-grpc.md) (propuesto): servidor MCP como cliente del API gRPC
 
 Contrato: [proto/gnucash/v1/gnucash.proto](proto/gnucash/v1/gnucash.proto)
 
@@ -25,6 +26,7 @@ make repro    # recompila y compara bit a bit
 make shell    # shell de desarrollo de Nix
 make gncctl   # CLI Go para esta máquina en target/gncctl
 make gen      # regenera los stubs Go desde proto/
+make tui      # TUI estilo GnuCash contra el servidor de make run
 ```
 
 `make run DATA=/otra/carpeta PORT=50052` cambia la carpeta del libro y el puerto.
@@ -37,6 +39,7 @@ proto/                  contrato gRPC (fuente de verdad; de aquí se generan cli
 crates/gnucash-sys/     FFI cruda (bindgen) sobre libgnucash
 crates/gnucash/         wrapper seguro: todo el unsafe escrito a mano vive aquí
 crates/gnucash-server/  servidor gRPC (tonic), #![forbid(unsafe_code)]
+crates/gnucash-tui/     TUI (ratatui), cliente gRPC, #![forbid(unsafe_code)]
 flake.nix, flake.lock   build reproducible: versiones exactas de todo (ver abajo)
 nix/                    derivaciones: libgnucash 5.14, servidor, imagen OCI, shells
 clients/go/             cliente Go y CLI gncctl
@@ -156,8 +159,8 @@ inválida.
 
 ## CLI: gncctl
 
-`clients/go` es un cliente Go con una CLI que refleja el contrato: un
-subcomando por servicio y uno por RPC. Los stubs generados están en
+`clients/go` es un cliente Go con una CLI que cubre todas las RPC del
+contrato. Los stubs generados están en
 `clients/go/gen`, versionados; para regenerarlos, `make gen`.
 
 ```bash
@@ -174,7 +177,33 @@ target/gncctl tx create --date 2026-12-15 --currency USD --description Almuerzo 
   --split Comida=12.34,memo=menú --split Activos:Banco=-12.34
 target/gncctl tx get GUID
 target/gncctl tx delete GUID
-target/gncctl price add AAPL --namespace NASDAQ --currency USD --value 190.25
+target/gncctl price add EUR --currency USD --value 1.085
+```
+
+| Comando | Qué hace |
+|---|---|
+| `account register`, `account balance` | Movimientos con saldo corrido; saldo a una fecha |
+| `tx batch` | Crea un lote de transacciones desde un JSON |
+| `split reconcile` | Cambia el estado de conciliación de un split |
+| `lot list\|create\|add` | Lotes de una cuenta |
+| `customer`, `vendor` | Clientes y proveedores (`create`, `list`, `get`) |
+| `invoice create\|add-entry\|post\|get\|list` | Facturas de clientes y de proveedores |
+| `payment apply` | Pago aplicado a las facturas abiertas más antiguas |
+| `sx list\|create\|next` | Transacciones programadas y sus próximas fechas |
+| `budget list\|create\|set\|get` | Presupuestos: monto fijado y valor real por periodo |
+| `watch` | Imprime en vivo los eventos del motor, hasta Ctrl-C |
+
+`--help` en cada comando muestra sus flags y un ejemplo. Una factura, de
+principio a fin (cada `create` imprime el GUID que usa el paso siguiente):
+
+```bash
+target/gncctl account create CxC --type receivable --commodity USD --parent Activos
+target/gncctl account create Ventas --type income --commodity USD
+target/gncctl customer create ACME --currency USD
+target/gncctl invoice create CLIENTE_GUID --date 2026-12-01
+target/gncctl invoice add-entry FACTURA_GUID --account Ventas --qty 2 --price 50 --description Consultoría
+target/gncctl invoice post FACTURA_GUID --account Activos:CxC --date 2026-12-02 --due 2026-12-30
+target/gncctl payment apply CLIENTE_GUID --posted Activos:CxC --transfer Activos:Banco --amount 100
 ```
 
 - Los números son exactos: `12.34` o `1234/100`, nunca float.
@@ -184,8 +213,26 @@ target/gncctl price add AAPL --namespace NASDAQ --currency USD --value 190.25
 - Los errores salen como `error: <código gRPC>: <mensaje del motor>`, con
   código de salida 1.
 
+**Reintentos y lotes.** `tx create --idempotency-key CLAVE` se puede repetir sin
+duplicar la transacción. En `tx batch`, pon `idempotencyKey` en cada
+transacción: si el servidor se cae a mitad del lote, en SQL puede quedar
+incompleto, y reintentarlo con las mismas claves crea solo las que faltan
+([ADR 0001](docs/adr/0001-daemon-grpc-sobre-libgnucash.md)).
+
 El binario también se construye con Nix (`.#gncctl`, estático y
 reproducible).
+
+## TUI
+
+`make tui` abre una interfaz de terminal estilo GnuCash: árbol de cuentas,
+registro de cada cuenta, y captura y borrado de transacciones. Se compila y
+corre en el host (necesita Rust y `protoc`) y es un cliente gRPC más: no enlaza
+libgnucash. `F1` muestra los atajos.
+
+```bash
+make run                 # en otra terminal
+make tui                 # PORT=50052 si el servidor usa otro puerto
+```
 
 ## Generar clientes en otros lenguajes
 

@@ -91,19 +91,19 @@ clientes (Python, Go, TS…) ──gRPC──▶ gnucash-engine-server
 
 ## Alcance
 
-**v1 (este esqueleto):**
+**v1:**
 
 - `GetBookInfo`
 - `ListAccounts`, `GetAccount`, `CreateAccount`
 - `CreateTransaction`, `GetTransaction`, `DeleteTransaction`
 - `AddPrice`
 
-**Siguiente:**
+**Después de la v1** (todo implementado, salvo los reportes):
 
 1. Clave de idempotencia por transacción (slot KVP) para reintentos seguros de
    las integraciones.
-2. Lotes atómicos (`BatchCreateTransactions`) con snapshot/restauración del
-   archivo SQLite.
+2. Lotes atómicos (`BatchCreateTransactions`), sin snapshot del archivo (ver
+   abajo).
 3. Consultas de splits por cuenta y rango de fechas, y saldos a una fecha.
 4. Conciliación (`reconcile_state`) y lots.
 5. Módulo de negocio: clientes, proveedores, facturas (`gncInvoicePostToAccount`)
@@ -111,6 +111,25 @@ clientes (Python, Go, TS…) ──gRPC──▶ gnucash-engine-server
 6. Transacciones programadas (`SchedXaction`) y presupuestos.
 7. Stream de eventos (`qof_event_register_handler` → `WatchEvents`).
 8. ~~Reportes~~: no viables en este diseño (ver abajo).
+
+### Lotes (`BatchCreateTransactions`)
+
+El plan inicial era copiar el archivo SQLite antes de cada lote y restaurarlo
+si algo fallaba. Se descartó: cada lote pagaría una copia del libro, habría que
+distinguir un lote interrumpido de cambios posteriores válidos antes de
+restaurar, y no sirve para Postgres ni MySQL. En su lugar:
+
+- **Datos inválidos:** se valida todo el lote antes de escribir; no se crea nada.
+- **Fallo del backend a mitad:** se borran, en orden inverso, las transacciones
+  que el lote ya había creado.
+- **Caída del proceso a mitad:** en backends SQL cada commit persiste de
+  inmediato, así que el lote **puede quedar incompleto**. En XML el archivo se
+  guarda una sola vez, al final del lote.
+
+Para recuperarse de una caída, cada transacción del lote debe llevar
+`idempotency_key`: al reintentar el mismo lote, las ya creadas vuelven con
+`replayed = true` y solo se crean las que faltan. Sin claves, reintentar puede
+duplicarlas.
 
 ### Eventos (`WatchEvents`)
 
@@ -121,7 +140,9 @@ como stream gRPC, con un filtro opcional por tipo de entidad. No hay replay:
 un cliente ve solo los eventos posteriores a la apertura del stream. Un
 cliente que se atrasa más de 1024 eventos recibe `DATA_LOSS` y debe releer.
 Los eventos los genera este proceso: los cambios que otra aplicación haga al
-archivo no aparecen.
+archivo no aparecen. Solo se publican eventos del libro abierto, y no los de
+cargarlo y destruirlo (en `per-request`, en cada RPC) ni los de los libros
+auxiliares que el motor crea por dentro, p. ej. al publicar una factura.
 
 ### Reportes: fuera de alcance
 

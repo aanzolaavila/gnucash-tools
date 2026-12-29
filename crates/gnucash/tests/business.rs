@@ -97,8 +97,10 @@ fn customers_and_vendors_are_created_listed_and_found() {
 fn invoice_is_posted_and_paid() {
     let f = start(SessionMode::Persistent, true);
     seed_business(&f.engine);
-    f.engine
-        .run(|ctx| {
+    let engine = std::sync::Arc::new(f.engine);
+    let events = engine.clone();
+    engine
+        .run(move |ctx| {
             ctx.write(|b| {
                 let c = b.create_customer(party(b, "C-1", "ACME")?)?;
                 let inv = b.create_invoice(NewInvoice {
@@ -157,7 +159,24 @@ fn invoice_is_posted_and_paid() {
                     Err(Error::InvalidArgument(_))
                 ));
 
+                let mut rx = events.subscribe();
                 let tx = b.post_invoice(inv, post())?;
+                // El motor crea por dentro un libro auxiliar con todas sus
+                // monedas: esos eventos no se publican.
+                let mut seen = Vec::new();
+                loop {
+                    match rx.try_recv() {
+                        Ok(e) => seen.push(e),
+                        Err(tokio::sync::broadcast::error::TryRecvError::Empty) => break,
+                        Err(e) => panic!("{e}"), // Lagged: demasiados eventos
+                    }
+                }
+                assert!(
+                    seen.iter()
+                        .all(|e| e.entity_type != "Commodity" && e.entity_type != "Book"),
+                    "{seen:?}"
+                );
+                assert!(seen.iter().any(|e| e.guid == inv.guid()), "{seen:?}");
                 assert!(inv.is_posted() && !inv.is_paid());
                 assert_eq!(inv.date_due(), Some(d(30)));
                 assert_eq!(inv.balance_due(), Some(n(12550, 100)));
@@ -188,6 +207,20 @@ fn invoice_is_posted_and_paid() {
                 assert!(c.balance().is_zero());
                 let bank = b.account(&AccountRef::FullName("Activos:Banco".into()))?;
                 assert_eq!(bank.balance(), n(12550, 100));
+                // Más decimales que la moneda: se rechaza, no se redondea.
+                let mut sub_cent = pay(0);
+                sub_cent.amount = n(10005, 1000);
+                let e = b.apply_payment(sub_cent).unwrap_err();
+                assert!(
+                    matches!(&e, Error::InvalidArgument(m) if m.starts_with("amount: ")),
+                    "{e}"
+                );
+                assert_eq!(bank.balance(), n(12550, 100));
+                // Otro denominador pero exacto en centavos: se acepta.
+                let mut exact = pay(0);
+                exact.amount = n(10050, 1000);
+                b.apply_payment(exact)?;
+                assert_eq!(bank.balance(), n(13555, 100));
                 assert!(matches!(
                     b.apply_payment(pay(0)),
                     Err(Error::InvalidArgument(_))

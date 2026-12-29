@@ -15,7 +15,7 @@ use gnucash_sys as sys;
 
 use crate::account::{Account, PostableAccount};
 use crate::book::{Book, Mode, Writable};
-use crate::commodity::{Commodity, Currency};
+use crate::commodity::{Commodity, Currency, Money};
 use crate::error::{Error, Result};
 use crate::ffi;
 use crate::transaction::Transaction;
@@ -831,6 +831,13 @@ impl<'s> Book<'s, Writable> {
         let posted = p.posted_account.account();
         let xfer = p.transfer_account.account();
         check_posting_account(p.owner, posted, p.owner.currency())?;
+        // El motor redondearía el importe en silencio al crear los splits.
+        let commodity = posted
+            .commodity()
+            .ok_or_else(|| Error::precondition("posted account has no commodity"))?;
+        let amount = Money::new(p.amount, commodity)
+            .map_err(|e| e.context("amount"))?
+            .value();
         if posted == xfer {
             return Err(Error::invalid(
                 "transfer account must differ from the posted account",
@@ -861,7 +868,7 @@ impl<'s> Book<'s, Writable> {
                 std::ptr::null_mut(),
                 posted.raw(),
                 xfer.raw(),
-                p.amount.to_sys(),
+                amount.to_sys(),
                 exch.to_sys(),
                 p.date.to_time64_neutral(),
                 memo.as_ptr(),

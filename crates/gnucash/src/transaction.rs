@@ -87,6 +87,22 @@ impl<'b> Transaction<'b> {
         unsafe { sys::xaccTransIsReadonlyByPostedDate(self.raw()) != 0 }
     }
 
+    /// Falla si la transacción no admite cambios: marcada de solo lectura (p.
+    /// ej. generada por una factura) o anterior al umbral del libro.
+    pub(crate) fn require_editable(self) -> Result<()> {
+        if let Some(why) = self.read_only_reason() {
+            return Err(Error::precondition(format!(
+                "transaction is read-only: {why}"
+            )));
+        }
+        if self.is_read_only_by_posted_date() {
+            return Err(Error::precondition(
+                "transaction is before the book's auto-read-only threshold",
+            ));
+        }
+        Ok(())
+    }
+
     /// Clave de idempotencia con la que se creó, si la tiene (slot KVP
     /// `gnucash-api/idempotency-key`).
     pub fn idempotency_key(self) -> Option<String> {
@@ -655,6 +671,9 @@ impl<'s> Book<'s, Writable> {
     ///    idempotencia, claves repetidas dentro del lote).
     /// 2. Se confirman en orden, revisando el backend tras cada una. Si el
     ///    backend falla, se destruyen las ya creadas del lote, en orden inverso.
+    ///
+    /// Si el proceso muere a mitad, en SQL el lote puede quedar incompleto:
+    /// reintentarlo con claves de idempotencia lo completa (ADR 0001).
     pub fn commit_batch<'b>(
         &'b self,
         txs: Vec<TxBuilder<'b, Balanced>>,
@@ -731,16 +750,7 @@ impl<'s> Book<'s, Writable> {
     pub fn delete_transaction(&mut self, guid: Guid) -> Result<()> {
         self.require_writable()?;
         let t = self.transaction(guid)?;
-        if let Some(why) = t.read_only_reason() {
-            return Err(Error::precondition(format!(
-                "transaction is read-only: {why}"
-            )));
-        }
-        if t.is_read_only_by_posted_date() {
-            return Err(Error::precondition(
-                "transaction is before the book's auto-read-only threshold",
-            ));
-        }
+        t.require_editable()?;
         if t.has_reconciled_splits() {
             return Err(Error::precondition("transaction has reconciled splits"));
         }

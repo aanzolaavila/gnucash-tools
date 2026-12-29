@@ -174,7 +174,9 @@ message CreateAccountRequest {
 service TransactionService {
   rpc CreateTransaction(CreateTransactionRequest) returns (Transaction);
   // Lote atómico: se crean todas o ninguna. Se valida todo antes de escribir;
-  // si el backend falla a mitad, se deshacen las ya creadas.
+  // si el backend falla a mitad, se deshacen las ya creadas. Si el servidor se
+  // cae a mitad, en backends SQL el lote puede quedar incompleto: reintentarlo
+  // con la misma idempotency_key en cada transacción crea solo las que faltan.
   rpc BatchCreateTransactions(BatchCreateTransactionsRequest) returns (BatchCreateTransactionsResponse);
   rpc GetTransaction(GetTransactionRequest) returns (Transaction);
   rpc DeleteTransaction(DeleteTransactionRequest) returns (DeleteTransactionResponse);

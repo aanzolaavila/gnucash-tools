@@ -150,11 +150,7 @@ impl Book<'_, Writable> {
             return Err(Error::precondition("split belongs to a voided transaction"));
         }
         let t = s.transaction();
-        if let Some(why) = t.read_only_reason() {
-            return Err(Error::precondition(format!(
-                "transaction is read-only: {why}"
-            )));
-        }
+        t.require_editable()?;
         let when = match (state, date) {
             (ReconcileState::Reconciled, Some(d)) => Some(d.to_time64_neutral()),
             (ReconcileState::Reconciled, None) => {
@@ -212,11 +208,7 @@ impl Book<'_, Writable> {
             ));
         }
         let t = s.transaction();
-        if let Some(why) = t.read_only_reason() {
-            return Err(Error::precondition(format!(
-                "transaction is read-only: {why}"
-            )));
-        }
+        t.require_editable()?;
         if s.lot() == Some(l) {
             return Ok(l);
         }
