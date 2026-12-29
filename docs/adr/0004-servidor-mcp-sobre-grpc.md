@@ -1,6 +1,6 @@
 # ADR 0004 — Servidor MCP como cliente del API gRPC
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-12-28
 - **Complementa:** [ADR 0001](0001-daemon-grpc-sobre-libgnucash.md) (el daemon
   y el contrato no cambian)
@@ -87,6 +87,7 @@ Son los mismos de `gncctl`, para que haya una sola convención:
 | `Numeric` | string exacto: `"12.34"` o `"1234/100"`. Se rechazan los números JSON |
 | `Date` | `"YYYY-MM-DD"` |
 | `AccountRef` | un string: 32 dígitos hexadecimales son un GUID; lo demás, el nombre completo |
+| `CommodityRef` | un string: `"USD"` si es una moneda; si no, `"NASDAQ:AAPL"` |
 | Enums | nombre corto en minúsculas: `"bank"`, `"end_of_month"` |
 
 Cada tool declara `inputSchema` y `outputSchema`, y responde con
@@ -95,8 +96,8 @@ signo de los importes, que los `value` deben sumar 0 y cuándo hace falta
 `amount`.
 
 `get_account_register` devuelve como máximo 200 movimientos por defecto
-(`limit` lo cambia) e indica si truncó, para que el modelo acote las fechas. El
-recorte ocurre en `gnucash-mcp`: el contrato no pagina.
+(`limit` lo cambia), los más recientes, e indica si truncó, para que el modelo
+acote las fechas. El recorte ocurre en `gnucash-mcp`: el contrato no pagina.
 
 ### Escrituras
 
@@ -149,8 +150,8 @@ aplicación haga al archivo.
   y memos solo con `--debug`.
 - **Trazas:** si la petición MCP trae `traceparent` en `_meta`, se reenvía como
   metadata gRPC y el daemon continúa la traza.
-- **El puerto del daemon** debe publicarse solo en `127.0.0.1`. Hoy `make run`
-  lo publica en todas las interfaces.
+- **El puerto del daemon** debe publicarse solo en `127.0.0.1`, como hace
+  `make run`.
 
 ### Distribución
 

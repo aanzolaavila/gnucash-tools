@@ -51,8 +51,10 @@
           };
           image = pkgs.callPackage ./nix/image.nix { inherit libgnucash server; };
           gncctl = pkgs.callPackage ./nix/gncctl.nix { };
+          mcp = pkgs.callPackage ./nix/mcp.nix { inherit rustPlatform; rustToolchain = rust; };
+          mcpImage = pkgs.callPackage ./nix/mcp-image.nix { inherit mcp; };
         in
-        { inherit rust rustPlatform libgnucash server image gncctl; };
+        { inherit rust rustPlatform libgnucash server image gncctl mcp mcpImage; };
     in
     {
       packages = forAllSystems (
@@ -62,13 +64,15 @@
           inherit (b) libgnucash gncctl;
           gnucash-engine-server = b.server;
           docker-image = b.image;
+          gnucash-mcp = b.mcp;
+          mcp-image = b.mcpImage;
           default = b.server;
         }
       );
 
       # `nix flake check`: compila y corre los tests (nextest) en el sandbox.
       checks = forAllSystems (pkgs: {
-        inherit (build pkgs) server gncctl;
+        inherit (build pkgs) server gncctl mcp;
       });
 
       devShells = forAllSystems (

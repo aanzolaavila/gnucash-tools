@@ -1,0 +1,39 @@
+[package]
+name = "gnucash-mcp"
+description = "Servidor MCP (stdio), cliente gRPC del gnucash-engine-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.88" # lo exige rmcp; el resto del workspace admite 1.85
+
+[[bin]]
+name = "gnucash-mcp"
+path = "src/main.rs"
+
+# Solo cliente gRPC: no enlaza libgnucash.
+[dependencies]
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
+schemars = "1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+tonic = "0.14"
+tonic-prost = "0.14"
+prost = "0.14"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[dev-dependencies]
+h2 = "0.4"
+rmcp = { version = "3.17", default-features = false, features = ["client", "transport-child-process"] }
+prost-types = "0.14"
+tempfile = "3"
+tokio = { version = "1", features = ["process", "net"] }
+
+[build-dependencies]
+tonic-prost-build = "0.14"
+
+[lints]
+workspace = true
